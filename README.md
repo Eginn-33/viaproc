@@ -2,6 +2,9 @@
 
 *VIATREE Research / VIATREE LLC*
 
+Repository: <https://github.com/Eginn-33/viaproc> · Archived at Zenodo: DOI
+[10.5281/zenodo.25241598](https://doi.org/10.5281/zenodo.25241598)
+
 Unbounded, certificate-producing equivalence checking for [Google XLS](https://github.com/google/xls) procs
 before and after optimization.
 

@@ -688,6 +688,9 @@ queried directly, so the search is not exhaustive.
 
 ## 10. Artifact
 
+The artifact is available at <https://github.com/Eginn-33/viaproc> and archived at Zenodo under DOI
+[10.5281/zenodo.25241598](https://doi.org/10.5281/zenodo.25241598).
+
 Repository layout, exact tool versions (XLS release `v0.0.0-11443-g938f98bd2`, source commit `938f98b`,
 z3-solver 5.5.0, bitwuzla 0.11.1, Python 3.12), and the commands that regenerate every table are listed in the
 README. Each `EQUIVALENT` row has its `cert.json`; each `DIFFERENT` row has its `cex.json`. The raw run
@@ -698,6 +701,11 @@ checks an unpacked artifact without repeating the runs: it verifies the files ag
 regenerates the tables and compares them byte for byte, re-validates every certificate with the independent
 checker, replays every counterexample on `eval_proc_main`, re-proves a sample of pairs from scratch, and, given
 the XLS source tree, rebuilds the three corpora and compares them with the bundled ones.
+
+## Data availability
+
+The artifact is available at <https://github.com/Eginn-33/viaproc> and archived at Zenodo under DOI
+[10.5281/zenodo.25241598](https://doi.org/10.5281/zenodo.25241598).
 
 ## AI usage declaration
 
