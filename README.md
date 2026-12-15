@@ -25,8 +25,9 @@ solvers. `sem.py` is differentially tested against `eval_proc_main`.
 ## Status
 
 The full evaluation has been run (2026-12-14; the differential test of the semantics was repeated on
-2026-12-15 with a stricter comparison). The numbers below are taken from the tables that
-`scripts/paper_tables.py` generates from the raw run records; the complete tables are in [paper/eval-tables.md](paper/eval-tables.md) and are
+2026-12-15 with a stricter comparison). Most of the numbers below are taken from the tables that
+`scripts/paper_tables.py` generates from the raw run records; the rest were counted from the same records and
+logs. The complete tables are in [paper/eval-tables.md](paper/eval-tables.md) and are
 discussed in Section 7 of [the paper](paper/viaproc-paper.md).
 
 - **Semantics.** 3246 IR files were run against `eval_proc_main` on random inputs (9824 input sets, ten

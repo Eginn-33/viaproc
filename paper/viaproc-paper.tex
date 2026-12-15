@@ -602,12 +602,12 @@ only a simple one.
 All numbers in Tables 2, 3 and 5--9 are produced by
 \texttt{scripts/paper\_tables.py} from the raw run records, and these
 tables are copied in from its output (\texttt{paper/eval-tables.md},
-where they have the same numbers) by \texttt{scripts/paper\_splice.py}.
-Table 4 was compiled by hand from Table S3 of that file and the pair
-records, and the remaining figures in the text were counted from the
-same records and logs with one-off scripts. Tables S1--S9 of that file,
-among them the per-pair lists that are only summarized here, appear only
-there.
+where they carry the same table numbers) by
+\texttt{scripts/paper\_splice.py}. Table 4 was compiled by hand from
+Table S3 of that file and the pair records, and the remaining figures in
+the text were counted from the same records and logs with one-off
+scripts. Tables S1--S9 of that file, among them the per-pair lists that
+are only summarized here, appear only there.
 
 \hypertarget{setup}{%
 \subsubsection{7.1 Setup}\label{setup}}
@@ -700,7 +700,7 @@ activations on our concrete semantics and on \texttt{eval\_proc\_main},
 and the output sequence of every channel was compared. When a set makes
 the proc stop before the tenth activation is complete, both sides must
 stop in the same activation, and the outputs of the activations before
-it are compared (Section 4).
+it are compared (Section 4). Table 2 gives the counts by corpus.
 
 \begin{longtable}[]{@{}llll@{}}
 \caption{Differential test of the one-activation semantics against
@@ -737,13 +737,14 @@ compared. All 351 early stops are failing assertions: the random inputs
 are not constrained to satisfy the assertions of a proc. 3195 of the
 3246 files have at least one compared set and agree on every compared
 set. For 75 of these, neither side sends a value in any compared set, so
-the sequences compared are empty. 43 files are not compared at all,
-because every set stops in the first activation (38 instances of
-\texttt{AxiCsrAccessor}, 3 of \texttt{DecoderMux}, and the two files of
-the \texttt{assert\_in\_proc} example); the test says nothing about
-them. The 8 out-of-scope files belong to procs that declare channels or
-instantiate other procs; the IR reader rejects them and the pairs are
-counted as out of scope below.
+the sequences compared are empty. For 21 of the 3195, every compared set
+is one that is compared only up to an activation in which both sides
+stop. 43 files are not compared at all, because every set stops in the
+first activation (38 instances of \texttt{AxiCsrAccessor}, 3 of
+\texttt{DecoderMux}, and the two files of the \texttt{assert\_in\_proc}
+example); the test says nothing about them. The 8 out-of-scope files
+belong to procs that declare channels or instantiate other procs; the IR
+reader rejects them and the pairs are counted as out of scope below.
 
 The 1161 unoptimized files of the variant corpus are byte-identical to
 unoptimized files of the first two corpora and were tested again with
@@ -1367,19 +1368,20 @@ Repository layout, exact tool versions (XLS release
 \texttt{v0.0.0-11443-g938f98bd2}, source commit \texttt{938f98b};
 \texttt{eval\_proc\_main} from the xlsynth v0.65.2 release, because the
 XLS release archive does not ship it; z3-solver 5.5.0, bitwuzla 0.11.1,
-Python 3.12), and the commands that regenerate every table are listed in
-the README. Each \texttt{EQUIVALENT} verdict on a pair or a mutant has
-its \texttt{cert.json}; each \texttt{DIFFERENT} verdict has its
+Python 3.12), and the commands that regenerate the tables produced by
+\texttt{scripts/paper\_tables.py} are listed in the README. Each
+\texttt{EQUIVALENT} verdict on a pair or a mutant has its
+\texttt{cert.json}; each \texttt{DIFFERENT} verdict has its
 \texttt{cex.json}. The raw run records (\texttt{pairs*.jsonl},
 \texttt{mutants*.jsonl}, \texttt{steps*.jsonl}, one JSON object per
 line) are in the artifact next to them;
 \texttt{scripts/paper\_tables.py} turns them into
 \texttt{paper/eval-tables.md} and \texttt{paper/eval-tables.json}, and
-\texttt{scripts/paper\_splice.py} copies the tables of Section 7 from
-there into this text. \texttt{scripts/repro\_bundle.sh} checks an
-unpacked artifact without repeating the runs: it verifies the files
-against their digests, regenerates the tables and compares them byte for
-byte, re-validates every pair certificate with the independent checker,
+\texttt{scripts/paper\_splice.py} copies Tables 2, 3 and 5--9 from there
+into this text. \texttt{scripts/repro\_bundle.sh} checks an unpacked
+artifact without repeating the runs: it verifies the files against their
+digests, regenerates the tables and compares them byte for byte,
+re-validates every pair certificate with the independent checker,
 replays every mutant counterexample on \texttt{eval\_proc\_main},
 re-proves a sample of pairs from scratch, regenerates three chains with
 \texttt{viaproc\ steps}, re-checks them with

@@ -295,7 +295,7 @@ simple one.
 ## 7. Evaluation
 
 All numbers in Tables 2, 3 and 5–9 are produced by `scripts/paper_tables.py` from the raw run records, and
-these tables are copied in from its output (`paper/eval-tables.md`, where they have the same numbers) by
+these tables are copied in from its output (`paper/eval-tables.md`, where they carry the same table numbers) by
 `scripts/paper_splice.py`. Table 4 was compiled by hand from Table S3 of that file and the pair records, and
 the remaining figures in the text were counted from the same records and logs with one-off scripts.
 Tables S1–S9 of that file, among them the per-pair lists that are only summarized here, appear only there.
@@ -356,7 +356,8 @@ For every IR file with a single proc — unoptimized and optimized counted separ
 sets of input queues (four per file in the package corpus, three in the other two) were run for ten
 activations on our concrete semantics and on `eval_proc_main`, and the output sequence of every channel was
 compared. When a set makes the proc stop before the tenth activation is complete, both sides must stop in the
-same activation, and the outputs of the activations before it are compared (Section 4).
+same activation, and the outputs of the activations before it are compared (Section 4). Table 2 gives the
+counts by corpus.
 
 **Table 2.** Differential test of the one-activation semantics against `eval_proc_main`. *outputs identical*:
 at least one input set was compared and every compared set gave the same output sequence on every channel.
@@ -383,7 +384,8 @@ No file shows a mismatch. Of the 9824 input sets, 9652 were compared, 179 of the
 which both sides stop; in the other 172 both sides stop in the first activation and no output is compared.
 All 351 early stops are failing assertions: the random inputs are not constrained to satisfy the assertions
 of a proc. 3195 of the 3246 files have at least one compared set and agree on every compared set. For 75 of
-these, neither side sends a value in any compared set, so the sequences compared are empty. 43 files are not
+these, neither side sends a value in any compared set, so the sequences compared are empty. For 21 of the
+3195, every compared set is one that is compared only up to an activation in which both sides stop. 43 files are not
 compared at all, because every set stops in the first activation (38 instances of `AxiCsrAccessor`, 3 of
 `DecoderMux`, and the two files of the `assert_in_proc` example); the test says nothing about them. The 8
 out-of-scope files belong to procs that declare channels or instantiate other procs; the IR reader rejects
@@ -772,12 +774,12 @@ Where to obtain the artifact is stated under Data availability below.
 
 Repository layout, exact tool versions (XLS release `v0.0.0-11443-g938f98bd2`, source commit `938f98b`;
 `eval_proc_main` from the xlsynth v0.65.2 release, because the XLS release archive does not ship it;
-z3-solver 5.5.0, bitwuzla 0.11.1, Python 3.12), and the commands that regenerate every table are listed in the
+z3-solver 5.5.0, bitwuzla 0.11.1, Python 3.12), and the commands that regenerate the tables produced by `scripts/paper_tables.py` are listed in the
 README. Each `EQUIVALENT` verdict on a pair or a mutant has its `cert.json`; each `DIFFERENT` verdict has its
 `cex.json`. The raw run
 records (`pairs*.jsonl`, `mutants*.jsonl`, `steps*.jsonl`, one JSON object per line) are in the artifact next
 to them; `scripts/paper_tables.py` turns them into `paper/eval-tables.md` and `paper/eval-tables.json`, and
-`scripts/paper_splice.py` copies the tables of Section 7 from there into this text. `scripts/repro_bundle.sh`
+`scripts/paper_splice.py` copies Tables 2, 3 and 5–9 from there into this text. `scripts/repro_bundle.sh`
 checks an unpacked artifact without repeating the runs: it verifies the files against their digests,
 regenerates the tables and compares them byte for byte, re-validates every pair certificate with the independent
 checker, replays every mutant counterexample on `eval_proc_main`, re-proves a sample of pairs from scratch,
