@@ -2,7 +2,7 @@
 
 All times are wall-clock seconds as recorded in the run records. The runs were made with several worker processes in parallel on one machine (see the evaluation setup), so the times include contention for cores and memory and are upper bounds on what an otherwise idle machine would need; they are not single-core CPU times.
 
-Tables 2, 3 and 5–9 are the tables of the paper with the same numbers (Tables 1 and 4 of the paper are not generated from run records and are not repeated here). Tables S1–S9 appear only in this file.
+Tables 2, 3 and 5–9 are the tables of the paper under the same table numbers (Tables 1 and 4 of the paper are not generated from run records and are not repeated here). Tables S1–S9 appear only in this file.
 
 **Table 2. Differential test of the one-activation semantics against `eval_proc_main`** (IR files, unoptimized and optimized counted separately; three or four sets of random input queues per file, ten activations per set). *outputs identical* = at least one set was compared and every compared set gave the same output sequence on every channel; *of these, no value sent* = neither side sent a value in any compared set, so the sequences compared are empty; *not compared* = in every set both sides stop in the first activation, so there is no output to compare; *out of scope* = the IR reader rejects the file. *up to a common stop* = both sides stop in the same activation, not the first, and the outputs of the activations before it were compared.
 

@@ -136,7 +136,7 @@ def main():
          "All times are wall-clock seconds as recorded in the run records. The runs were made with several worker "
          "processes in parallel on one machine (see the evaluation setup), so the times include contention for cores "
          "and memory and are upper bounds on what an otherwise idle machine would need; they are not single-core CPU times.", "",
-         "Tables 2, 3 and 5–9 are the tables of the paper with the same numbers (Tables 1 and 4 of the paper are not "
+         "Tables 2, 3 and 5–9 are the tables of the paper under the same table numbers (Tables 1 and 4 of the paper are not "
          "generated from run records and are not repeated here). Tables S1–S9 appear only in this file.", ""]
     summary = {}
 
