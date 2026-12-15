@@ -10,7 +10,7 @@
 在工作目录里跑（目录下有语料目录和 results/）:
   python scripts/rebuild_chains.py <输出目录> <语料名>:<配对名> [...]
 重新生成的链留在 <输出目录>/<配对名>/。
-退出码 0 = 每一条都重新证出、整链复查通过且两个求解器都确认，并且和记录一致。
+退出码 0 = 每一条都重新证出、整链复查通过且两个求解器都确认、每一步都证出不会多次收发，并且和记录一致。
 """
 import json
 import shutil
@@ -61,11 +61,15 @@ def one(out, corpus, tag):
         "重新生成的链全证出": s["verdict"] == "EQUIVALENT",
         "整链复查通过": rc2 == 0,
         "两个求解器都确认": last.startswith("CERTIFIED") and not last.startswith("CERTIFIED-BY-ONE"),
+        "每一步都证出不会多次收发": "（但" not in last and s.get("conflict_free") is True
+                        and rec.get("conflict_free") is True,
         "终点是语料里的 opt.ir": s.get("expect_matches") is True,
         "不同的 IR 份数和记录一致": s["distinct"] == rec.get("distinct"),
         "步数和记录一致": len(s["steps"]) == len(rec.get("steps") or []),
         "每一步对应的优化遍和记录一致": [x["passes"] for x in s["steps"]] == [x["passes"] for x in rec.get("steps") or []],
         "每一步的结论和记录一致": [x["verdict"] for x in s["steps"]] == [x["verdict"] for x in rec.get("steps") or []],
+        "每一步的复查级别和记录一致": [x.get("check_level") for x in s["steps"]]
+                          == [x.get("check_level") for x in rec.get("steps") or []],
     }
     bad = [k for k, v in checks.items() if not v]
     print(f"{tag}: {len(s['steps'])} 步（记录 {len(rec.get('steps') or [])} 步），"

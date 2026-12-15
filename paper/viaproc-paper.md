@@ -294,11 +294,11 @@ simple one.
 
 ## 7. Evaluation
 
-All numbers in the tables of this section are produced by `scripts/paper_tables.py` from the raw run records,
-and the tables are copied in from its output (`paper/eval-tables.md`) by `scripts/paper_splice.py`; the
-remaining figures in the text were counted from the same records and logs with one-off scripts. Tables 2, 3
-and 5–9 have the same numbers in that file. Its Tables S1–S9, among them the per-pair lists that are only
-summarized here, appear only there.
+All numbers in Tables 2, 3 and 5–9 are produced by `scripts/paper_tables.py` from the raw run records, and
+these tables are copied in from its output (`paper/eval-tables.md`, where they have the same numbers) by
+`scripts/paper_splice.py`. Table 4 was compiled by hand from Table S3 of that file and the pair records, and
+the remaining figures in the text were counted from the same records and logs with one-off scripts.
+Tables S1–S9 of that file, among them the per-pair lists that are only summarized here, appear only there.
 
 ### 7.1 Setup
 
@@ -340,7 +340,8 @@ outside the heavy list with a build that did not yet have the whole-array handli
 second round of Section 5. The final build then re-ran every pair that the first pass had left undecided,
 every pair with a state array of 64 or more elements, and all heavy pairs. For pairs without such arrays, the
 first round of the final build is meant to behave exactly like the first build. We tested this by proving a sample of 100 pairs again with the final build (`scripts/reprove_sample.py`,
-which takes them evenly from the package and proc pairs proved within 3 s). For 99 of them the archived
+which takes all 40 package pairs proved within 3 s and every third of the 229 such proc pairs, in name order,
+up to 60). For 99 of them the archived
 certificate was produced by the first build, for one by the final build; all 100 newly found certificates
 are identical to the archived ones (compared as JSON values). The log of this run is in the archived
 artifact (`evidence/logs/reprove_sample.log`). Independently of that, once the runs were finished, every
@@ -393,7 +394,7 @@ corpora and were tested again with fresh inputs; 2068 of the 3246 files have dis
 
 ### 7.3 Verdicts on optimizer input/output pairs
 
-Assertions ignored (the notion of the official check). *checked by both* means that every obligation of the
+Table 3 gives the verdicts with assertions ignored (the notion of the official check). *checked by both* means that every obligation of the
 certificate is `unsat` in Z3 and in Bitwuzla; *by one*, that one of the two timed out on some obligation.
 Times are in seconds, over the `EQUIVALENT` pairs: *prove* is the search for the certificate, *check* the
 independent certificate check.
@@ -471,7 +472,7 @@ undecided pairs are the two Huffman designs of Table 4; the two AES designs cont
 
 ### 7.4 The official bounded check on the same pairs
 
-*no difference up to 64* counts the pairs on which the official check answers "equivalent" at all seven
+In Table 6, *no difference up to 64* counts the pairs on which the official check answers "equivalent" at all seven
 depths; *both*, those among them that ViaProc proves for unbounded depth. Times are in seconds per pair, for
 the official check summed over the depths it ran.
 
@@ -527,7 +528,7 @@ To see whether the tool notices wrong optimizations, the optimized IR of each in
 mutated in up to five places, one mutation per mutant: one bit of a literal flipped (*lit*), an operator
 replaced by another (*op*), the first two operands of a node swapped (*swap*), two adjacent cases of a select
 swapped (*cases*), or the lowest bit of an initial state value flipped (*init*). Mutants that the official
-tools reject as malformed are discarded (*valid* counts the rest). Each remaining mutant is compared with the *unoptimized* IR, with
+tools reject as malformed are discarded (*valid* in Table 8 counts the rest). Each remaining mutant is compared with the *unoptimized* IR, with
 assertions ignored, and is also given to the bounded check. For 37 of the 461 in-scope pairs (7 package,
 30 proc), all of them procs of at most 15 nodes after optimization, no mutant was generated.
 
@@ -581,7 +582,8 @@ difference; on the other 29 it times out.
 ### 7.6 Pass-by-pass validation
 
 `viaproc steps` was run on every design of the package and proc corpora with 60 s per proof attempt and
-1500 s per design, and every chain that was fully proved was then validated with `viaproc check-steps`.
+1500 s per design, and every chain that was fully proved was then validated with `viaproc check-steps`
+(Table 9).
 
 **Table 9.** Pass-by-pass validation.
 
@@ -667,8 +669,9 @@ because the certificate fails its check. The test is `scripts/tamper_chain.py`.
 ### 7.7 Summary of what is and is not shown
 
 - Shown: for 1544 of 1619 in-scope optimizer input/output pairs, unbounded equivalence with a certificate
-  accepted by two solvers; agreement of the semantics with the official interpreter, over ten activations, on
-  the 3195 of 3246 IR files whose outputs could be compared; no `EQUIVALENT` verdict on any mutant for which
+  accepted by two solvers; agreement of the semantics with the official interpreter, over runs of up to ten
+  activations, on the 3195 of 3246 IR files whose outputs could be compared (for 21 of them only up to an
+  activation in which both sides stop); no `EQUIVALENT` verdict on any mutant for which
   the official bounded check reports a difference (it gives an answer for 15 of the 44 mutants that ViaProc
   calls equivalent); for 400 designs, a second proof as a
   chain of per-pass certificates.
@@ -751,7 +754,7 @@ patched-versus-revised pairs.
 
 XLS itself ships only the bounded proc check described in Section 2: the help text of
 `check_ir_equivalence_main` states that `--activation_count` must be passed when the top is a proc. Three recent
-pull requests to `google/xls` concern this check. #4555 adds an untimed unrolling of a proc into a function
+pull requests to `google/xls` concern bounded equivalence checking of procs. #4555 adds an untimed unrolling of a proc into a function
 for a fixed number of activations, with channels modeled as FIFOs, and a test utility that uses it to compare
 the outputs of a proc before and after a pass. #5481 makes the order of the receive parameters that the
 unrolling creates deterministic, so that the positional matching of the equivalence check does not depend on

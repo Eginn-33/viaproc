@@ -599,12 +599,13 @@ only a simple one.
 \hypertarget{evaluation}{%
 \subsection{7. Evaluation}\label{evaluation}}
 
-All numbers in the tables of this section are produced by
-\texttt{scripts/paper\_tables.py} from the raw run records, and the
-tables are copied in from its output (\texttt{paper/eval-tables.md}) by
-\texttt{scripts/paper\_splice.py}; the remaining figures in the text
-were counted from the same records and logs with one-off scripts. Tables
-2, 3 and 5--9 have the same numbers in that file. Its Tables S1--S9,
+All numbers in Tables 2, 3 and 5--9 are produced by
+\texttt{scripts/paper\_tables.py} from the raw run records, and these
+tables are copied in from its output (\texttt{paper/eval-tables.md},
+where they have the same numbers) by \texttt{scripts/paper\_splice.py}.
+Table 4 was compiled by hand from Table S3 of that file and the pair
+records, and the remaining figures in the text were counted from the
+same records and logs with one-off scripts. Tables S1--S9 of that file,
 among them the per-pair lists that are only summarized here, appear only
 there.
 
@@ -674,16 +675,17 @@ that the first pass had left undecided, every pair with a state array of
 64 or more elements, and all heavy pairs. For pairs without such arrays,
 the first round of the final build is meant to behave exactly like the
 first build. We tested this by proving a sample of 100 pairs again with
-the final build (\texttt{scripts/reprove\_sample.py}, which takes them
-evenly from the package and proc pairs proved within 3 s). For 99 of
-them the archived certificate was produced by the first build, for one
-by the final build; all 100 newly found certificates are identical to
-the archived ones (compared as JSON values). The log of this run is in
-the archived artifact (\texttt{evidence/logs/reprove\_sample.log}).
-Independently of that, once the runs were finished, every certificate
-behind an \texttt{EQUIVALENT} verdict of Section 7.3 (1758 certificates,
-1544 for the \texttt{ignore} mode and 214 for the \texttt{strict} mode)
-was validated again with the checker of the final build: all 1758 are
+the final build (\texttt{scripts/reprove\_sample.py}, which takes all 40
+package pairs proved within 3 s and every third of the 229 such proc
+pairs, in name order, up to 60). For 99 of them the archived certificate
+was produced by the first build, for one by the final build; all 100
+newly found certificates are identical to the archived ones (compared as
+JSON values). The log of this run is in the archived artifact
+(\texttt{evidence/logs/reprove\_sample.log}). Independently of that,
+once the runs were finished, every certificate behind an
+\texttt{EQUIVALENT} verdict of Section 7.3 (1758 certificates, 1544 for
+the \texttt{ignore} mode and 214 for the \texttt{strict} mode) was
+validated again with the checker of the final build: all 1758 are
 accepted by both solvers. The comparison with the official interpreter
 of Section 7.2 was likewise made with the final build.
 
@@ -751,12 +753,12 @@ fresh inputs; 2068 of the 3246 files have distinct contents.
 \subsubsection{7.3 Verdicts on optimizer input/output
 pairs}\label{verdicts-on-optimizer-inputoutput-pairs}}
 
-Assertions ignored (the notion of the official check). \emph{checked by
-both} means that every obligation of the certificate is \texttt{unsat}
-in Z3 and in Bitwuzla; \emph{by one}, that one of the two timed out on
-some obligation. Times are in seconds, over the \texttt{EQUIVALENT}
-pairs: \emph{prove} is the search for the certificate, \emph{check} the
-independent certificate check.
+Table 3 gives the verdicts with assertions ignored (the notion of the
+official check). \emph{checked by both} means that every obligation of
+the certificate is \texttt{unsat} in Z3 and in Bitwuzla; \emph{by one},
+that one of the two timed out on some obligation. Times are in seconds,
+over the \texttt{EQUIVALENT} pairs: \emph{prove} is the search for the
+certificate, \emph{check} the independent certificate check.
 
 \begin{longtable}[]{@{}llll@{}}
 \caption{Verdicts on optimizer input/output pairs, assertions
@@ -880,10 +882,10 @@ check max & 75.23 & 69.67 \\
 \subsubsection{7.4 The official bounded check on the same
 pairs}\label{the-official-bounded-check-on-the-same-pairs}}
 
-\emph{no difference up to 64} counts the pairs on which the official
-check answers ``equivalent'' at all seven depths; \emph{both}, those
-among them that ViaProc proves for unbounded depth. Times are in seconds
-per pair, for the official check summed over the depths it ran.
+In Table 6, \emph{no difference up to 64} counts the pairs on which the
+official check answers ``equivalent'' at all seven depths; \emph{both},
+those among them that ViaProc proves for unbounded depth. Times are in
+seconds per pair, for the official check summed over the depths it ran.
 
 \begin{longtable}[]{@{}llll@{}}
 \caption{The official bounded check on the in-scope
@@ -995,11 +997,11 @@ operator replaced by another (\emph{op}), the first two operands of a
 node swapped (\emph{swap}), two adjacent cases of a select swapped
 (\emph{cases}), or the lowest bit of an initial state value flipped
 (\emph{init}). Mutants that the official tools reject as malformed are
-discarded (\emph{valid} counts the rest). Each remaining mutant is
-compared with the \emph{unoptimized} IR, with assertions ignored, and is
-also given to the bounded check. For 37 of the 461 in-scope pairs (7
-package, 30 proc), all of them procs of at most 15 nodes after
-optimization, no mutant was generated.
+discarded (\emph{valid} in Table 8 counts the rest). Each remaining
+mutant is compared with the \emph{unoptimized} IR, with assertions
+ignored, and is also given to the bounded check. For 37 of the 461
+in-scope pairs (7 package, 30 proc), all of them procs of at most 15
+nodes after optimization, no mutant was generated.
 
 \begin{longtable}[]{@{}lll@{}}
 \caption{Machine-generated broken variants of the optimized
@@ -1072,7 +1074,7 @@ validation}\label{pass-by-pass-validation-1}}
 \texttt{viaproc\ steps} was run on every design of the package and proc
 corpora with 60 s per proof attempt and 1500 s per design, and every
 chain that was fully proved was then validated with
-\texttt{viaproc\ check-steps}.
+\texttt{viaproc\ check-steps} (Table 9).
 
 \begin{longtable}[]{@{}lll@{}}
 \caption{Pass-by-pass validation.}\tabularnewline
@@ -1203,12 +1205,13 @@ shown}\label{summary-of-what-is-and-is-not-shown}}
 \item
   Shown: for 1544 of 1619 in-scope optimizer input/output pairs,
   unbounded equivalence with a certificate accepted by two solvers;
-  agreement of the semantics with the official interpreter, over ten
-  activations, on the 3195 of 3246 IR files whose outputs could be
-  compared; no \texttt{EQUIVALENT} verdict on any mutant for which the
-  official bounded check reports a difference (it gives an answer for 15
-  of the 44 mutants that ViaProc calls equivalent); for 400 designs, a
-  second proof as a chain of per-pass certificates.
+  agreement of the semantics with the official interpreter, over runs of
+  up to ten activations, on the 3195 of 3246 IR files whose outputs
+  could be compared (for 21 of them only up to an activation in which
+  both sides stop); no \texttt{EQUIVALENT} verdict on any mutant for
+  which the official bounded check reports a difference (it gives an
+  answer for 15 of the 44 mutants that ViaProc calls equivalent); for
+  400 designs, a second proof as a chain of per-pass certificates.
 \item
   Not shown: anything about the 79 out-of-scope pairs; the 75 undecided
   pairs of four designs; the 88 undecided mutants; the semantics on the
@@ -1337,16 +1340,16 @@ patched-versus-revised pairs.
 XLS itself ships only the bounded proc check described in Section 2: the
 help text of \texttt{check\_ir\_equivalence\_main} states that
 \texttt{-\/-activation\_count} must be passed when the top is a proc.
-Three recent pull requests to \texttt{google/xls} concern this check.
-\#4555 adds an untimed unrolling of a proc into a function for a fixed
-number of activations, with channels modeled as FIFOs, and a test
-utility that uses it to compare the outputs of a proc before and after a
-pass. \#5481 makes the order of the receive parameters that the
-unrolling creates deterministic, so that the positional matching of the
-equivalence check does not depend on the order of the IR nodes. \#5535
-adds optimization pass groups that simplify IR before an equivalence
-check. None of the three removes the bound: the unrolling is over a
-fixed number of activations.
+Three recent pull requests to \texttt{google/xls} concern bounded
+equivalence checking of procs. \#4555 adds an untimed unrolling of a
+proc into a function for a fixed number of activations, with channels
+modeled as FIFOs, and a test utility that uses it to compare the outputs
+of a proc before and after a pass. \#5481 makes the order of the receive
+parameters that the unrolling creates deterministic, so that the
+positional matching of the equivalence check does not depend on the
+order of the IR nodes. \#5535 adds optimization pass groups that
+simplify IR before an equivalence check. None of the three removes the
+bound: the unrolling is over a fixed number of activations.
 
 A search on 2026-12-15 in OpenAlex, Crossref, arXiv and GitHub
 (repositories and the issues of \texttt{google/xls}) and by web search
