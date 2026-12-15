@@ -1,7 +1,7 @@
 % Reference list for the ViaProc paper draft.
 % Every entry was checked against the publisher record (doi.org / Crossref, and the SpringerLink
 % chapter page for LNCS entries) on 2026-12-13. Fields that could not be confirmed are omitted.
-% The two software entries at the end were checked against their repository pages on the same day.
+% The three software entries (xls, xlsynthcrate, xlsynthkind) were checked against their repository pages on the same day.
 % The four entries in the last block were added on 2026-12-15; the comment above each names the page it was copied from.
 
 @inproceedings{pnueli98tv,
@@ -65,7 +65,7 @@
 }
 
 @article{eijk00seqec,
-  author    = {C. A. J. van Eijk},
+  author    = {{van Eijk}, C. A. J.},
   title     = {Sequential Equivalence Checking Based on Structural Similarities},
   journal   = {IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems},
   volume    = {19},
@@ -102,7 +102,7 @@
 }
 
 @inproceedings{moura08z3,
-  author    = {Leonardo de Moura and Nikolaj Bj{\o}rner},
+  author    = {{de Moura}, Leonardo and Bj{\o}rner, Nikolaj},
   title     = {{Z3}: An Efficient {SMT} Solver},
   booktitle = {Tools and Algorithms for the Construction and Analysis of Systems (TACAS 2008)},
   editor    = {C. R. Ramakrishnan and Jakob Rehof},
@@ -132,8 +132,9 @@
 @misc{xls,
   author       = {{Google}},
   title        = {{XLS}: Accelerated {HW} Synthesis},
-  howpublished = {\url{https://github.com/google/xls}},
-  note         = {Open-source high-level synthesis toolchain, Apache-2.0 license. Accessed 2026-12-13}
+  year         = {2026},
+  howpublished = {Release v0.0.0-11443-g938f98bd2 (source commit 938f98b), Apache-2.0 license. Accessed 2026-12-13},
+  url          = {https://github.com/google/xls}
 }
 
 % --- Closest related work, found by an independent literature search on 2026-12-13 ---
@@ -141,9 +142,10 @@
 @inproceedings{elakhras25rewrites,
   author    = {Ayatallah Elakhras and Jiahui Xu and Martin Erhart and Paolo Ienne and Lana Josipovi{\'c}},
   title     = {{ElasticMiter}: Formally Verified Dataflow Circuit Rewrites},
-  booktitle = {Proceedings of the ACM International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS '25), Volume 2},
+  booktitle = {Proceedings of the 30th ACM International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS '25), Volume 2},
   pages     = {293--308},
   publisher = {ACM},
+  address   = {New York, NY, USA},
   year      = {2025},
   doi       = {10.1145/3676641.3715993}
 }
@@ -173,7 +175,8 @@
 @inproceedings{melchert25acceltv,
   author    = {Jackson Melchert and Caleb Terrill and {\'A}ron Ricardo Perez-Lopez and Clark Barrett and Priyanka Raina},
   title     = {Automated Translation Validation of a Compiler for Statically Scheduled Accelerators},
-  booktitle = {Formal Methods in Computer-Aided Design (FMCAD 2025)},
+  booktitle = {Proceedings of the 25th Conference on Formal Methods in Computer-Aided Design -- {FMCAD} 2025},
+  editor    = {Irfan, Ahmed and Kaufmann, Daniela},
   pages     = {198--208},
   publisher = {TU Wien Academic Press},
   year      = {2025},
@@ -197,18 +200,18 @@
 
 @misc{xlsynthcrate,
   author       = {{XLSynth contributors}},
-  title        = {xlsynth-crate: \texttt{xlsynth-driver bx-prove-invariant} (k-induction and bounded model checking for {BX} clocked blocks)},
+  title        = {{xlsynth-crate}},
   year         = {2026},
-  howpublished = {\url{https://github.com/xlsynth/xlsynth-crate}},
-  note         = {Version v0.91.0 (tagged 2026-12-11). Apache-2.0 license. Accessed 2026-12-13}
+  howpublished = {Version v0.91.0 (tagged 2026-12-11), Apache-2.0 license; the command cited is \texttt{xlsynth-driver bx-prove-invariant}. Accessed 2026-12-13},
+  url          = {https://github.com/xlsynth/xlsynth-crate}
 }
 
 @misc{xlsynthkind,
   author       = {Leary, Christopher D.},
-  title        = {xlsynth-kind: {XLS} {IR} to {Lustre} translation and equivalence proofs with {Kind2}},
+  title        = {{xlsynth-kind}: {XLS} {IR} to {Lustre} translation and equivalence proofs with {Kind2}},
   year         = {2026},
-  howpublished = {\url{https://github.com/xlsynth/xlsynth-kind}},
-  note         = {Commit 6693bd4 (2026-03-17); repository published 2026-11-10. Apache-2.0 license. Accessed 2026-12-13}
+  howpublished = {Commit 6693bd4 (2026-03-17), repository published 2026-11-10, Apache-2.0 license. Accessed 2026-12-13},
+  url          = {https://github.com/xlsynth/xlsynth-kind}
 }
 
 % --- Added after a second literature search on 2026-12-15 ---

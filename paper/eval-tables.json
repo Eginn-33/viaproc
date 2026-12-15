@@ -1,14 +1,55 @@
 {
  "difftest:package": {
-  "match": 110,
-  "unsupported": 2
+  "match": 108,
+  "unsupported": 2,
+  "not_compared": 2
+ },
+ "difftest_sets:package": {
+  "sets": 440,
+  "compared": 426,
+  "compared_up_to_a_common_stop": 8,
+  "not_compared": 14,
+  "identical_files_without_any_output_value": 12
  },
  "difftest:proc": {
-  "match": 812
+  "match": 801,
+  "not_compared": 11
+ },
+ "difftest_sets:proc": {
+  "sets": 2436,
+  "compared": 2400,
+  "compared_up_to_a_common_stop": 36,
+  "not_compared": 36,
+  "identical_files_without_any_output_value": 14
  },
  "difftest:variant": {
-  "match": 2316,
-  "unsupported": 6
+  "match": 2286,
+  "unsupported": 6,
+  "not_compared": 30
+ },
+ "difftest_sets:variant": {
+  "sets": 6948,
+  "compared": 6826,
+  "compared_up_to_a_common_stop": 135,
+  "not_compared": 122,
+  "identical_files_without_any_output_value": 49
+ },
+ "difftest_stops": {
+  "assert": 351
+ },
+ "difftest_distinct": {
+  "files": 3246,
+  "distinct": 2068,
+  "new_by_corpus": {
+   "package": 112,
+   "proc": 801,
+   "variant": 1155
+  },
+  "unoptimized_same_as_earlier_corpus": {
+   "package": 0,
+   "proc": 0,
+   "variant": 1161
+  }
  },
  "pairs:package:ignore": {
   "total": 131,
@@ -157,6 +198,10 @@
    "EQUIVALENT": 1465,
    "UNKNOWN": 15
   },
+  "proved_step_check_level": {
+   "all": 1464,
+   "some": 1
+  },
   "chain_ok": 47,
   "chain_all": 47,
   "whole_pair_unknown_but_chain_proved": []
@@ -172,6 +217,9 @@
   "step_verdicts": {
    "EQUIVALENT": 34563,
    "UNKNOWN": 53
+  },
+  "proved_step_check_level": {
+   "all": 34563
   },
   "chain_ok": 353,
   "chain_all": 353,

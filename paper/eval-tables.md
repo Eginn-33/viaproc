@@ -2,15 +2,21 @@
 
 All times are wall-clock seconds as recorded in the run records. The runs were made with several worker processes in parallel on one machine (see the evaluation setup), so the times include contention for cores and memory and are upper bounds on what an otherwise idle machine would need; they are not single-core CPU times.
 
-**Table 1. Differential test of the one-activation semantics against `eval_proc_main`** (IR files, unoptimized and optimized counted separately).
+Tables 2, 3 and 5–9 are the tables of the paper with the same numbers (Tables 1 and 4 of the paper are not generated from run records and are not repeated here). Tables S1–S9 appear only in this file.
 
-| corpus | IR files | outputs identical | operation not modelled | mismatch | other |
-|---|---|---|---|---|---|
-| package | 112 | 110 | 2 | 0 | 0 |
-| proc | 812 | 812 | 0 | 0 | 0 |
-| variant | 2322 | 2316 | 6 | 0 | 0 |
+**Table 2. Differential test of the one-activation semantics against `eval_proc_main`** (IR files, unoptimized and optimized counted separately; three or four sets of random input queues per file, ten activations per set). *outputs identical* = at least one set was compared and every compared set gave the same output sequence on every channel; *of these, no value sent* = neither side sent a value in any compared set, so the sequences compared are empty; *not compared* = in every set both sides stop in the first activation, so there is no output to compare; *out of scope* = the IR reader rejects the file. *up to a common stop* = both sides stop in the same activation, not the first, and the outputs of the activations before it were compared.
 
-**Table 2. Verdicts, assertions ignored.** *both* = every obligation `unsat` in Z3 and in Bitwuzla; *one* = every obligation `unsat` in at least one solver, the other timed out. Times in seconds.
+| corpus | IR files | outputs identical | of these, no value sent | not compared | out of scope | mismatch | other | input sets | sets compared | of these, up to a common stop | sets not compared |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| package | 112 | 108 | 12 | 2 | 2 | 0 | 0 | 440 | 426 | 8 | 14 |
+| proc | 812 | 801 | 14 | 11 | 0 | 0 | 0 | 2436 | 2400 | 36 | 36 |
+| variant | 2322 | 2286 | 49 | 30 | 6 | 0 | 0 | 6948 | 6826 | 135 | 122 |
+
+Input sets in which both sides stop before the tenth activation is complete: 351 at a failing assertion, 0 at a blocking receive whose queue is empty.
+
+Of the 3246 files, 2068 have distinct contents (SHA-256); counting a corpus only for contents not found in a corpus listed before it: package 112, proc 801, variant 1155. Unoptimized files that are byte-identical to an unoptimized file of a corpus listed before: package 0, proc 0, variant 1161.
+
+**Table 3. Verdicts, assertions ignored.** *both* = every obligation `unsat` in Z3 and in Bitwuzla; *one* = every obligation `unsat` in at least one solver, the other timed out. Times in seconds.
 
 | corpus | pairs | out of scope | in scope | EQUIVALENT | checked by both | by one | DIFFERENT | UNKNOWN | ERROR | prove med | prove max | check med | check max |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -18,14 +24,14 @@ All times are wall-clock seconds as recorded in the run records. The runs were m
 | proc | 406 | 0 | 406 | 394 | 394 | 0 | 0 | 12 | 0 | 2.41 | 152 | 0.28 | 133 |
 | variant | 1161 | 3 | 1158 | 1098 | 1098 | 0 | 0 | 60 | 0 | 3.70 | 154 | 0.23 | 224 |
 
-**Table 3. Verdicts, assertions compared (pairs whose unoptimized IR has an assert).** *both* = every obligation `unsat` in Z3 and in Bitwuzla; *one* = every obligation `unsat` in at least one solver, the other timed out. Times in seconds.
+**Table 5. Verdicts, assertions compared (pairs whose unoptimized IR has an assert).** *both* = every obligation `unsat` in Z3 and in Bitwuzla; *one* = every obligation `unsat` in at least one solver, the other timed out. Times in seconds.
 
 | corpus | pairs | out of scope | in scope | EQUIVALENT | checked by both | by one | DIFFERENT | UNKNOWN | ERROR | prove med | prove max | check med | check max |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | package | 50 | 32 | 18 | 17 | 17 | 0 | 0 | 1 | 0 | 3.66 | 145 | 0.07 | 75.23 |
 | proc | 207 | 0 | 207 | 197 | 197 | 0 | 0 | 10 | 0 | 3.18 | 145 | 0.30 | 69.67 |
 
-**Table 2b. How the `EQUIVALENT` verdicts were obtained.** *second round* = the first round ended without a certificate and no difference was found; *uninterpreted* = the accepted certificate asks the checker to treat wide multiplication/division as uninterpreted functions; *whole arrays* = at least one state array of 64 or more elements was handled as a single solver array.
+**Table S1. How the `EQUIVALENT` verdicts were obtained.** *second round* = the first round ended without a certificate and no difference was found; *uninterpreted* = the accepted certificate asks the checker to treat wide multiplication/division as uninterpreted functions; *whole arrays* = at least one state array of 64 or more elements was handled as a single solver array.
 
 | corpus | mode | EQUIVALENT | first round | second round | of which uninterpreted | whole arrays | UNKNOWN after second round |
 |---|---|---|---|---|---|---|---|
@@ -35,14 +41,14 @@ All times are wall-clock seconds as recorded in the run records. The runs were m
 | proc | strict | 197 | 197 | 0 | 0 | 0 | 10 |
 | variant | ignore | 1098 | 1098 | 0 | 0 | 0 | 60 |
 
-**Table 4. Why pairs are out of scope.**
+**Table S2. Why pairs are out of scope.**
 
 | corpus | reason | pairs |
 |---|---|---|
 | package | declares channels or instantiates other procs | 76 |
 | variant | declares channels or instantiates other procs | 3 |
 
-**Table 5. Every pair that is not `EQUIVALENT` with both solvers agreeing and the modelling assumption proved.** Flag variants of one design with the same outcome share a row; their time is the maximum.
+**Table S3. Every pair that is not `EQUIVALENT` with both solvers agreeing and the modeling assumption proved.** Flag variants of one design with the same outcome share a row; their time is the maximum.
 
 | corpus | pair | mode | verdict | check | state bits | total s | note |
 |---|---|---|---|---|---|---|---|
@@ -117,7 +123,7 @@ Official tool errors by source location: `UNIMPLEMENTED: no IR-to-Z3 conversion 
 | package | 143 | 83 | 65 | 63 | 2 | 57 | 0 | 10 | 10 | 8 | 0 | 0 |
 | proc | 1772 | 931 | 817 | 811 | 6 | 803 | 3 | 34 | 34 | 80 | 0 | 0 |
 
-**Table 8b. Mutants reported `DIFFERENT` with assertions ignored whose replay was not confirmed, re-run in `assume` mode** (only activations in which the assertions of both files hold are compared). `EQUIVALENT` here means the two files differ only on inputs that violate an assertion; `DIFFERENT` means they also differ on assertion-satisfying inputs, and that counterexample is replayed again.
+**Table S4. Mutants reported `DIFFERENT` with assertions ignored whose replay was not confirmed, re-run in `assume` mode** (only activations in which the assertions of both files hold are compared). `EQUIVALENT` here means the two files differ only on inputs that violate an assertion; `DIFFERENT` means they also differ on assertion-satisfying inputs, and that counterexample is replayed again.
 
 | corpus | pair | mutant | first differing activation (ignore) | ignore replay aborted on assertion in both | verdict in assume mode | detail |
 |---|---|---|---|---|---|---|
@@ -130,7 +136,7 @@ Official tool errors by source location: `UNIMPLEMENTED: no IR-to-Z3 conversion 
 | proc | `examples.reorder_queue.reorder_queue--__reorder_queue__reorder_queue__4_uN__dim_8_2_8_uN__dim_2_next` | m03 (cases) | 8 | yes | DIFFERENT | activation 5, replay confirmed: True |
 | proc | `modules.rle.rle_dec--__rle_dec__RunLengthDecoder_0__2_32_next` | m00 (lit) | 4 | yes | EQUIVALENT | both |
 
-**Table 9. Mutants by kind.**
+**Table S5. Mutants by kind.**
 
 | kind | DIFFERENT | EQUIVALENT | UNKNOWN |
 |---|---|---|---|
@@ -140,7 +146,7 @@ Official tool errors by source location: `UNIMPLEMENTED: no IR-to-Z3 conversion 
 | op | 96 | 3 | 0 |
 | swap | 95 | 2 | 0 |
 
-**Table 10. Mutants the bounded check passed up to N=64 and ViaProc refuted.**
+**Table S6. Mutants the bounded check passed up to N=64 and ViaProc refuted.**
 
 | corpus | pair | mutant | first differing activation | source | replay confirmed |
 |---|---|---|---|---|---|
@@ -148,7 +154,7 @@ Official tool errors by source location: `UNIMPLEMENTED: no IR-to-Z3 conversion 
 | proc | `examples.delay--__delay__DelayInternal__10_32_2047_64_1023_3_next` | m04 (lit) | 2046 | fifo-sim | True |
 | proc | `examples.delay--__delay__DelayInternal__10_32_2048_64_1024_3_next` | m02 (cases) | 2048 | fifo-sim | True |
 
-**Table 11. The ten largest pairs proved equivalent** (by node count of the larger of the two procs; flag variants excluded).
+**Table S7. The ten largest pairs proved equivalent** (by node count of the larger of the two procs; flag variants excluded).
 
 | corpus | pair | nodes before→after | state bits before→after | map/range/points | prove s | check s | check |
 |---|---|---|---|---|---|---|---|
@@ -163,14 +169,14 @@ Official tool errors by source location: `UNIMPLEMENTED: no IR-to-Z3 conversion 
 | proc | `modules.zstd.zstd_dec--__xls_modules_zstd_huffman_weights_dec__HuffmanFseDecoder_0__64_8_32_1_64_7_6_32_8_next` | 1167→814 | 202→396 | 49/1/72 | 65.26 | 4.23 | both |
 | proc | `modules.zstd.zstd_dec--__xls_modules_zstd_huffman_weights_dec__HuffmanFseDecoder_0__64_8_32_4_64_7_6_32_8_next` | 1167→814 | 202→396 | 49/1/72 | 53.56 | 2.90 | both |
 
-**Table 12. Pass-by-pass validation** (`viaproc steps`: the optimizer is re-run with an IR dump after every pass; consecutive dumps with different content form one step; 60 s per proof attempt, 1500 s per design; a step whose first attempt fails gets further attempts, so an undecided step can take several times 60 s). *not tried* = steps left when the design budget ran out. *chain re-checked* = `viaproc check-steps` accepted the whole chain; *end = corpus opt.ir* = the last IR of the chain is byte-identical to the optimized IR of the corpus. Times in seconds.
+**Table 9. Pass-by-pass validation** (`viaproc steps`: the optimizer is re-run with an IR dump after every pass; consecutive dumps with different content form one step; 60 s per proof attempt, 1500 s per design; a step whose first attempt fails gets further attempts, so an undecided step can take several times 60 s). *not tried* = steps left when the design budget ran out. *checked by both solvers* / *by one solver* = the certificate of a proved step, as in Table 3. *chain re-checked* = `viaproc check-steps` accepted the whole chain; *end = corpus opt.ir* = the last IR of the chain is byte-identical to the optimized IR of the corpus. Times in seconds.
 
-| corpus | designs | out of scope | run | steps tried | steps EQUIVALENT | steps DIFFERENT | steps tried, undecided | steps not tried | chains fully proved | chain re-checked | by both solvers | end = corpus opt.ir | steps per proved chain med | max | errors | step med | step max | design med | design max |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| package | 131 | 76 | 55 | 1480 | 1465 | 0 | 15 | 1283 | 47 | 47 | 47 | 47 | 10.00 | 142 | 0 | 4.16 | 375 | 6.43 | 1768 |
-| proc | 406 | 0 | 406 | 34616 | 34563 | 0 | 53 | 7335 | 353 | 353 | 353 | 353 | 85.00 | 205 | 0 | 2.77 | 465 | 224 | 1719 |
+| corpus | designs | out of scope | run | steps tried | steps EQUIVALENT | of these, checked by both solvers | of these, by one solver | steps DIFFERENT | steps tried, undecided | steps not tried | chains fully proved | chain re-checked | by both solvers | end = corpus opt.ir | steps per proved chain med | max | errors | step med | step max | design med | design max |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| package | 131 | 76 | 55 | 1480 | 1465 | 1464 | 1 | 0 | 15 | 1283 | 47 | 47 | 47 | 47 | 10.00 | 142 | 0 | 4.16 | 375 | 6.43 | 1768 |
+| proc | 406 | 0 | 406 | 34616 | 34563 | 34563 | 0 | 0 | 53 | 7335 | 353 | 353 | 353 | 353 | 85.00 | 205 | 0 | 2.77 | 465 | 224 | 1719 |
 
-**Table 13. Chains that were not fully proved.** A dump the IR reader cannot parse is skipped and the passes around it are merged into one step (*unreadable dumps skipped*).
+**Table S8. Chains that were not fully proved.** A dump the IR reader cannot parse is skipped and the passes around it are merged into one step (*unreadable dumps skipped*).
 
 | corpus | design | chain verdict | steps proved | tried, undecided | not tried | unreadable dumps skipped | total s | where it stopped |
 |---|---|---|---|---|---|---|---|---|
@@ -236,7 +242,7 @@ Official tool errors by source location: `UNIMPLEMENTED: no IR-to-Z3 conversion 
 | proc | `modules.zstd.zstd_dec--__xls_modules_zstd_memory_axi_writer__AxiWriter_0__32_64_8_4_4_3_next` | UNKNOWN | 125 | 0 | 97 | – | 1516 | design time budget used up before the next step was tried |
 | proc | `modules.zstd.zstd_dec--__zstd_dec__ZstdDecoderInternal_0__32_64_8_3_5_next-81db1cd2` | UNKNOWN | 105 | 0 | 3 | 135 | 1508 | design time budget used up before the next step was tried |
 
-**Table 13b. Chains re-run with a larger design budget** (7200 s for the package rows, 14400 s for the proc row; same 60 s per proof attempt).
+**Table S9. Chains re-run with a larger design budget** (7200 s for the package rows, 14400 s for the proc row; same 60 s per proof attempt).
 
 | corpus | design | chain verdict | steps proved | tried, undecided | not tried | unreadable dumps skipped | total s | where it stopped |
 |---|---|---|---|---|---|---|---|---|

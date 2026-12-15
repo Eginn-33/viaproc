@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# 从解包后的整理包复现：核对文件、冒烟、重新出表、重查全部证书、重放全部反例、抽样重证、（可选）重建语料。
+# 从解包后的整理包复现：核对文件、冒烟、重新出表、重查全部配对证书、重放全部反例、抽样重证、
+# 抽几条逐优化步的链重新生成并复查、（可选）重建语料。
 #
 # 用法: bash repo/scripts/repro_bundle.sh <解包后的顶层目录> [阶段，逗号分隔]
-#   阶段默认 manifest,smoke,tables,certs,replay,sample；另有 rebuild（从 XLS 源码重建三份语料并和包里的比较）。
+#   阶段默认 manifest,smoke,tables,certs,replay,sample,chains；另有 rebuild（从 XLS 源码重建三份语料并和包里的比较）。
 # 需要:
 #   XLS_DIR  官方 XLS 发布包的解包目录（版本见 README）
 #   PY       装了 z3-solver 和 bitwuzla 的 python，默认 python3
 #   XLS_SRC  同版本的 XLS 源码树，只有 rebuild 阶段要
 #   JOBS     证书重查同时跑几个进程，默认 2
+#   CHAINS   chains 阶段重建哪几条链，空格分隔的 <语料名>:<配对名>；默认三条小的
+#            （包里不带链本身，只带每条链的汇总记录 steps*.jsonl，所以链要现生成）
 # 做法: 在 <顶层>/work 下建工作目录，语料和结果用符号链接指回包里的文件（包里的文件不改），
 #       新产生的东西都在 <顶层>/work/repro_out。每个阶段末尾打印"通过"或"没通过"，全过退出码 0。
 set -u
 TOP="$(cd "${1:?要给解包后的顶层目录}" && pwd)"
-STAGES="${2:-manifest,smoke,tables,certs,replay,sample}"
+STAGES="${2:-manifest,smoke,tables,certs,replay,sample,chains}"
 PY="${PY:-python3}"
 JOBS="${JOBS:-2}"
 S="$TOP/repo/scripts"
@@ -58,7 +61,7 @@ if want tables; then
 fi
 
 if want certs; then
-  echo "=== certs：全部等价证书用独立复查器重查（$JOBS 个进程）"
+  echo "=== certs：全部配对的等价证书用独立复查器重查（$JOBS 个进程）"
   R=0
   for c in corpus corpus_split corpus_var; do
     PIDS=""
@@ -89,6 +92,14 @@ if want sample; then
   "$PY" "$S/reprove_sample.py" corpus_split 60 || R=1
   "$PY" "$S/reprove_sample.py" corpus_var 60 || R=1
   verdict sample $R
+fi
+
+if want chains; then
+  echo "=== chains：抽几条逐优化步的链重新生成，用 check-steps 独立复查，并和包里的汇总记录对照"
+  CHAINS="${CHAINS:-corpus:examples.memory_proc--Memory corpus:examples.proc_iota--producer corpus_split:modules.zstd.ram_wr_handler--__ram_wr_handler__RamWrRespHandler_0__32_next}"
+  # shellcheck disable=SC2086
+  "$PY" "$S/rebuild_chains.py" "$O/chains" $CHAINS
+  verdict chains $?
 fi
 
 if want rebuild; then
