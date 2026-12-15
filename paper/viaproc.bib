@@ -1,0 +1,263 @@
+% Reference list for the ViaProc paper draft.
+% Every entry was checked against the publisher record (doi.org / Crossref, and the SpringerLink
+% chapter page for LNCS entries) on 2026-12-13. Fields that could not be confirmed are omitted.
+% The two software entries at the end were checked against their repository pages on the same day.
+% The four entries in the last block were added on 2026-12-15; the comment above each names the page it was copied from.
+
+@inproceedings{pnueli98tv,
+  author    = {A. Pnueli and M. Siegel and E. Singerman},
+  title     = {Translation Validation},
+  booktitle = {Tools and Algorithms for the Construction and Analysis of Systems (TACAS 1998)},
+  editor    = {Bernhard Steffen},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {1384},
+  pages     = {151--166},
+  publisher = {Springer},
+  address   = {Berlin, Heidelberg},
+  year      = {1998},
+  doi       = {10.1007/BFb0054170}
+}
+
+@inproceedings{necula00tv,
+  author    = {George C. Necula},
+  title     = {Translation Validation for an Optimizing Compiler},
+  booktitle = {Proceedings of the ACM SIGPLAN 2000 Conference on Programming Language Design and Implementation (PLDI '00)},
+  pages     = {83--94},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  year      = {2000},
+  doi       = {10.1145/349299.349314}
+}
+
+@inproceedings{lopes21alive2,
+  author    = {Nuno P. Lopes and Juneyoung Lee and Chung-Kil Hur and Zhengyang Liu and John Regehr},
+  title     = {{Alive2}: Bounded Translation Validation for {LLVM}},
+  booktitle = {Proceedings of the 42nd ACM SIGPLAN International Conference on Programming Language Design and Implementation (PLDI '21)},
+  pages     = {65--79},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  year      = {2021},
+  doi       = {10.1145/3453483.3454030}
+}
+
+@article{leroy09compcert,
+  author    = {Xavier Leroy},
+  title     = {Formal Verification of a Realistic Compiler},
+  journal   = {Communications of the ACM},
+  volume    = {52},
+  number    = {7},
+  pages     = {107--115},
+  publisher = {ACM},
+  year      = {2009},
+  doi       = {10.1145/1538788.1538814}
+}
+
+@article{herklotz21vericert,
+  author    = {Yann Herklotz and James D. Pollard and Nadesh Ramanathan and John Wickerson},
+  title     = {Formal Verification of High-Level Synthesis},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {5},
+  number    = {OOPSLA},
+  pages     = {1--30},
+  publisher = {ACM},
+  year      = {2021},
+  doi       = {10.1145/3485494}
+}
+
+@article{eijk00seqec,
+  author    = {C. A. J. van Eijk},
+  title     = {Sequential Equivalence Checking Based on Structural Similarities},
+  journal   = {IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems},
+  volume    = {19},
+  number    = {7},
+  pages     = {814--819},
+  publisher = {IEEE},
+  year      = {2000},
+  doi       = {10.1109/43.851997}
+}
+
+@inproceedings{kuehlmann97cuts,
+  author    = {Andreas Kuehlmann and Florian Krohm},
+  title     = {Equivalence Checking Using Cuts and Heaps},
+  booktitle = {Proceedings of the 34th Annual Design Automation Conference (DAC '97)},
+  pages     = {263--268},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  year      = {1997},
+  doi       = {10.1145/266021.266090}
+}
+
+@inproceedings{yu19certifying,
+  author    = {Zhengqi Yu and Armin Biere and Keijo Heljanko},
+  title     = {Certifying Hardware Model Checking Results},
+  booktitle = {Formal Methods and Software Engineering: 21st International Conference on Formal Engineering Methods (ICFEM 2019)},
+  editor    = {Yamine Ait-Ameur and Shengchao Qin},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {11852},
+  pages     = {498--502},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2019},
+  doi       = {10.1007/978-3-030-32409-4_32}
+}
+
+@inproceedings{moura08z3,
+  author    = {Leonardo de Moura and Nikolaj Bj{\o}rner},
+  title     = {{Z3}: An Efficient {SMT} Solver},
+  booktitle = {Tools and Algorithms for the Construction and Analysis of Systems (TACAS 2008)},
+  editor    = {C. R. Ramakrishnan and Jakob Rehof},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {4963},
+  pages     = {337--340},
+  publisher = {Springer},
+  address   = {Berlin, Heidelberg},
+  year      = {2008},
+  doi       = {10.1007/978-3-540-78800-3_24}
+}
+
+@inproceedings{niemetz23bitwuzla,
+  author    = {Aina Niemetz and Mathias Preiner},
+  title     = {Bitwuzla},
+  booktitle = {Computer Aided Verification: 35th International Conference (CAV 2023), Part II},
+  editor    = {Constantin Enea and Akash Lal},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13965},
+  pages     = {3--17},
+  publisher = {Springer},
+  address   = {Cham},
+  year      = {2023},
+  doi       = {10.1007/978-3-031-37703-7_1}
+}
+
+@misc{xls,
+  author       = {{Google}},
+  title        = {{XLS}: Accelerated {HW} Synthesis},
+  howpublished = {\url{https://github.com/google/xls}},
+  note         = {Open-source high-level synthesis toolchain, Apache-2.0 license. Accessed 2026-12-13}
+}
+
+% --- Closest related work, found by an independent literature search on 2026-12-13 ---
+
+@inproceedings{elakhras25rewrites,
+  author    = {Ayatallah Elakhras and Jiahui Xu and Martin Erhart and Paolo Ienne and Lana Josipovi{\'c}},
+  title     = {{ElasticMiter}: Formally Verified Dataflow Circuit Rewrites},
+  booktitle = {Proceedings of the ACM International Conference on Architectural Support for Programming Languages and Operating Systems (ASPLOS '25), Volume 2},
+  pages     = {293--308},
+  publisher = {ACM},
+  year      = {2025},
+  doi       = {10.1145/3676641.3715993}
+}
+
+@inproceedings{xu23invariants,
+  author    = {Jiahui Xu and Lana Josipovi{\'c}},
+  title     = {Automatic Inductive Invariant Generation for Scalable Dataflow Circuit Verification},
+  booktitle = {2023 IEEE/ACM International Conference on Computer Aided Design (ICCAD)},
+  pages     = {1--9},
+  publisher = {IEEE},
+  year      = {2023},
+  doi       = {10.1109/ICCAD57390.2023.10323796}
+}
+
+@article{lin24dataflowtv,
+  author    = {Zhengyao Lin and Joshua Gancher and Bryan Parno},
+  title     = {{FlowCert}: Translation Validation for Asynchronous Dataflow via Dynamic Fractional Permissions},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {8},
+  number    = {OOPSLA2},
+  pages     = {499--526},
+  publisher = {ACM},
+  year      = {2024},
+  doi       = {10.1145/3689729}
+}
+
+@inproceedings{melchert25acceltv,
+  author    = {Jackson Melchert and Caleb Terrill and {\'A}ron Ricardo Perez-Lopez and Clark Barrett and Priyanka Raina},
+  title     = {Automated Translation Validation of a Compiler for Statically Scheduled Accelerators},
+  booktitle = {Formal Methods in Computer-Aided Design (FMCAD 2025)},
+  pages     = {198--208},
+  publisher = {TU Wien Academic Press},
+  year      = {2025},
+  doi       = {10.34727/2025/isbn.978-3-85448-084-6_26}
+}
+
+@inproceedings{cheng26seqec,
+  author    = {Cheng, Zi and Zhang, LeFei},
+  title     = {Sequential Equivalence Checking for Specialized {IR} via Instrumentation-Based Symbolic Execution},
+  booktitle = {Theoretical Computer Science: 43rd National Conference of Theoretical Computer Science, {NCTCS} 2025, Kunming, China, August 3--5, 2025, Revised Selected Papers},
+  editor    = {Li, Minming and Zhang, Jialin and Cai, Zhiping},
+  series    = {Communications in Computer and Information Science},
+  volume    = {2710},
+  pages     = {35--49},
+  publisher = {Springer Nature Singapore},
+  address   = {Singapore},
+  year      = {2026},
+  doi       = {10.1007/978-981-95-3643-6_3},
+  note      = {First online 19 October 2025}
+}
+
+@misc{xlsynthcrate,
+  author       = {{XLSynth contributors}},
+  title        = {xlsynth-crate: \texttt{xlsynth-driver bx-prove-invariant} (k-induction and bounded model checking for {BX} clocked blocks)},
+  year         = {2026},
+  howpublished = {\url{https://github.com/xlsynth/xlsynth-crate}},
+  note         = {Version v0.91.0 (tagged 2026-12-11). Apache-2.0 license. Accessed 2026-12-13}
+}
+
+@misc{xlsynthkind,
+  author       = {Leary, Christopher D.},
+  title        = {xlsynth-kind: {XLS} {IR} to {Lustre} translation and equivalence proofs with {Kind2}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/xlsynth/xlsynth-kind}},
+  note         = {Commit 6693bd4 (2026-03-17); repository published 2026-11-10. Apache-2.0 license. Accessed 2026-12-13}
+}
+
+% --- Added after a second literature search on 2026-12-15 ---
+
+% Copied from the TU Wien reposiTUm record that the DOI resolves to (proceedings paper, pp. 472-484);
+% authors and title agree with the arXiv record 2607.27498v1 (submitted 2026-07-29).
+@inproceedings{seufert26sweep,
+  author    = {Seufert, Tobias and Scholl, Christoph},
+  title     = {Certified Sequential Sweep Without Unrolling},
+  booktitle = {Proceedings of the 26th Conference on Formal Methods in Computer-Aided Design -- {FMCAD} 2026},
+  editor    = {Dutertre, Bruno and K{\"o}nighofer, Bettina},
+  pages     = {472--484},
+  publisher = {TU Wien Academic Press},
+  year      = {2026},
+  doi       = {10.34727/2026/isbn.978-3-85448-093-8_51},
+  note      = {Preprint: arXiv:2607.27498}
+}
+
+% Copied from the arXiv abstract page (v1, submitted 2026-04-15). No journal reference or publisher DOI is
+% listed there, and a Crossref title search on 2026-12-15 found no published version.
+@misc{azadi26eco,
+  author       = {Azadi, Alireza and Rigge, Paul and Mahintorabi, Ethan and Kent, Kenneth B.},
+  title        = {Graph-Based {ECO} and Patch Generation for High-Level Synthesis},
+  year         = {2026},
+  howpublished = {arXiv preprint arXiv:2604.14248v1 [cs.SE]},
+  url          = {https://arxiv.org/abs/2604.14248},
+  note         = {Submitted 15 April 2026}
+}
+
+% Copied from the ACM Digital Library page of the DOI (short paper, pp. 102-106, published 2026-07-17);
+% agrees with the Crossref record and with the arXiv record 2604.16571v1.
+@inproceedings{zhu26equivfusion,
+  author    = {Zhu, Jiaying and Zhang, Baoqi and Tao, Mengxia and Li, Kezhi and Yan, Hao and Xu, Qiang and Li, Min},
+  title     = {{EquivFusion}: Unifying Hardware Equivalence Checking from Algorithms to Netlists via {MLIR}},
+  booktitle = {{FSE} Companion '26: Proceedings of the 34th {ACM} International Conference on the Foundations of Software Engineering},
+  pages     = {102--106},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  year      = {2026},
+  doi       = {10.1145/3803437.3806400}
+}
+
+% Copied from the arXiv abstract page (v1, submitted 2026-11-23, single author). No journal reference or
+% publisher DOI is listed there, and a Crossref title search on 2026-12-15 found no published version.
+@misc{kubavat26svcc,
+  author       = {Kubavat, Mayur},
+  title        = {Translation Validation of {SystemVerilog}-to-{SystemC} {RTL} Conversion by Reading the Generated {C++}},
+  year         = {2026},
+  howpublished = {arXiv preprint arXiv:2611.31674v1 [cs.AR]},
+  url          = {https://arxiv.org/abs/2611.31674},
+  note         = {Submitted 23 November 2026}
+}

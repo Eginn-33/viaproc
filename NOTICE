@@ -1,0 +1,8 @@
+ViaProc
+Copyright 2026 VIATREE LLC
+
+This product is developed by VIATREE Research (VIATREE LLC).
+
+The benchmark IR files distributed with this project are generated from the
+Google XLS source tree (https://github.com/google/xls), which is licensed
+under the Apache License, Version 2.0, Copyright The XLS Authors.

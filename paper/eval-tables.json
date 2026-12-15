@@ -1,0 +1,180 @@
+{
+ "difftest:package": {
+  "match": 110,
+  "unsupported": 2
+ },
+ "difftest:proc": {
+  "match": 812
+ },
+ "difftest:variant": {
+  "match": 2316,
+  "unsupported": 6
+ },
+ "pairs:package:ignore": {
+  "total": 131,
+  "verdicts": {
+   "EQUIVALENT": 52,
+   "UNSUPPORTED": 76,
+   "UNKNOWN": 3
+  },
+  "check_level": {
+   "all": 52
+  }
+ },
+ "pairs:proc:ignore": {
+  "total": 406,
+  "verdicts": {
+   "EQUIVALENT": 394,
+   "UNKNOWN": 12
+  },
+  "check_level": {
+   "all": 394
+  }
+ },
+ "pairs:variant:ignore": {
+  "total": 1161,
+  "verdicts": {
+   "EQUIVALENT": 1098,
+   "UNKNOWN": 60,
+   "UNSUPPORTED": 3
+  },
+  "check_level": {
+   "all": 1098
+  }
+ },
+ "pairs:package:strict": {
+  "total": 50,
+  "verdicts": {
+   "EQUIVALENT": 17,
+   "UNSUPPORTED": 32,
+   "UNKNOWN": 1
+  },
+  "check_level": {
+   "all": 17
+  }
+ },
+ "pairs:proc:strict": {
+  "total": 207,
+  "verdicts": {
+   "EQUIVALENT": 197,
+   "UNKNOWN": 10
+  },
+  "check_level": {
+   "all": 197
+  }
+ },
+ "rounds:package:ignore": {
+  "equivalent": 52,
+  "second_round": [],
+  "uf": [],
+  "whole_arrays": [
+   "examples.memory_proc--Memory"
+  ]
+ },
+ "rounds:package:strict": {
+  "equivalent": 17,
+  "second_round": [],
+  "uf": [],
+  "whole_arrays": [
+   "examples.memory_proc--Memory"
+  ]
+ },
+ "rounds:proc:ignore": {
+  "equivalent": 394,
+  "second_round": [],
+  "uf": [],
+  "whole_arrays": []
+ },
+ "rounds:proc:strict": {
+  "equivalent": 197,
+  "second_round": [],
+  "uf": [],
+  "whole_arrays": []
+ },
+ "rounds:variant:ignore": {
+  "equivalent": 1098,
+  "second_round": [],
+  "uf": [],
+  "whole_arrays": []
+ },
+ "official:package": {
+  "equivalent up to N=64": 32,
+  "tool error": 13,
+  "timeout": 10
+ },
+ "official:proc": {
+  "equivalent up to N=64": 79,
+  "tool error": 130,
+  "timeout": 197
+ },
+ "official:variant": {
+  "equivalent up to N=64": 53,
+  "tool error": 434,
+  "timeout": 671
+ },
+ "mutants:package": {
+  "generated": 143,
+  "valid": 83,
+  "verdicts": {
+   "DIFFERENT": 65,
+   "UNKNOWN": 8,
+   "EQUIVALENT": 10
+  },
+  "second_round_equivalent": [],
+  "official_says_different_we_say_equivalent": []
+ },
+ "mutants:proc": {
+  "generated": 1772,
+  "valid": 931,
+  "verdicts": {
+   "DIFFERENT": 817,
+   "EQUIVALENT": 34,
+   "UNKNOWN": 80
+  },
+  "second_round_equivalent": [],
+  "official_says_different_we_say_equivalent": []
+ },
+ "assume_recheck": {
+  "package": {
+   "EQUIVALENT": 2
+  },
+  "proc": {
+   "UNKNOWN": 1,
+   "DIFFERENT": 4,
+   "EQUIVALENT": 1
+  }
+ },
+ "steps:package": {
+  "designs": 131,
+  "verdicts": {
+   "EQUIVALENT": 47,
+   "UNKNOWN": 8,
+   "UNSUPPORTED": 76
+  },
+  "steps_tried": 1480,
+  "steps_not_tried": 1283,
+  "step_verdicts": {
+   "EQUIVALENT": 1465,
+   "UNKNOWN": 15
+  },
+  "chain_ok": 47,
+  "chain_all": 47,
+  "whole_pair_unknown_but_chain_proved": []
+ },
+ "steps:proc": {
+  "designs": 406,
+  "verdicts": {
+   "UNKNOWN": 53,
+   "EQUIVALENT": 353
+  },
+  "steps_tried": 34616,
+  "steps_not_tried": 7335,
+  "step_verdicts": {
+   "EQUIVALENT": 34563,
+   "UNKNOWN": 53
+  },
+  "chain_ok": 353,
+  "chain_all": 353,
+  "whole_pair_unknown_but_chain_proved": []
+ }
+}

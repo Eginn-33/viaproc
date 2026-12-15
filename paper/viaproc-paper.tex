@@ -1,0 +1,1394 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  10pt,
+  letterpaper,
+]{article}
+\usepackage{amsmath,amssymb}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+  \setmathfont[]{Latin Modern Math}
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\newlength{\cslhangindent}
+\setlength{\cslhangindent}{1.5em}
+\newlength{\csllabelwidth}
+\setlength{\csllabelwidth}{3em}
+\newlength{\cslentryspacingunit} % times entry-spacing
+\setlength{\cslentryspacingunit}{\parskip}
+\newenvironment{CSLReferences}[2] % #1 hanging-ident, #2 entry spacing
+ {% don't indent paragraphs
+  \setlength{\parindent}{0pt}
+  % turn on hanging indent if param 1 is 1
+  \ifodd #1
+  \let\oldpar\par
+  \def\par{\hangindent=\cslhangindent\oldpar}
+  \fi
+  % set entry spacing
+  \setlength{\parskip}{#2\cslentryspacingunit}
+ }%
+ {}
+\usepackage{calc}
+\newcommand{\CSLBlock}[1]{#1\hfill\break}
+\newcommand{\CSLLeftMargin}[1]{\parbox[t]{\csllabelwidth}{#1}}
+\newcommand{\CSLRightInline}[1]{\parbox[t]{\linewidth - \csllabelwidth}{#1}\break}
+\newcommand{\CSLIndent}[1]{\hspace{\cslhangindent}#1}
+\usepackage{microtype}
+\directlua{luaotfload.add_fallback("symfb", {"Latin Modern Math:mode=node;", "DejaVu Sans:mode=node;"})}
+\setmainfont{Latin Modern Roman}[RawFeature={fallback=symfb}]
+\setmonofont{DejaVu Sans Mono}[Scale=0.80]
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\footnotesize\setlength{\tabcolsep}{3pt}}
+\setlength{\emergencystretch}{3em}
+\ifLuaTeX
+  \usepackage{selnolig}  % disable illegal ligatures
+\fi
+\IfFileExists{bookmark.sty}{\usepackage{bookmark}}{\usepackage{hyperref}}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  colorlinks=true,
+  linkcolor={Maroon},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\hypertarget{viaproc-certificate-producing-unbounded-equivalence-checking-for-xls-procs}{%
+\section{ViaProc: Certificate-Producing Unbounded Equivalence Checking
+for XLS
+Procs}\label{viaproc-certificate-producing-unbounded-equivalence-checking-for-xls-procs}}
+
+\textbf{Xiaofeng Chen}\\
+VIATREE Research, VIATREE LLC\\
+303@viatreebot.com\\
+ORCID: \href{https://orcid.org/0009-0005-5442-505X}{0009-0005-5442-505X}
+
+\hypertarget{abstract}{%
+\subsection{Abstract}\label{abstract}}
+
+Google XLS compiles stateful, channel-communicating processes
+(\emph{procs}) to hardware. Its optimizer rewrites the proc IR
+aggressively, and the only equivalence check XLS ships for procs is
+bounded: \texttt{check\_ir\_equivalence\_main} requires
+\texttt{-\/-activation\_count=N} and compares the first \emph{N}
+activations. A bug that needs more activations to show, or that depends
+on a state that is not reachable in \emph{N} steps, is invisible to it.
+
+We present ViaProc, a translation validator for the XLS proc optimizer
+that decides equivalence for an \emph{unbounded} number of activations
+and never asks to be trusted. When it answers \emph{equivalent} it emits
+a small certificate --- a bit-level correspondence between the two state
+spaces, a few range constraints, and an ordered list of internal
+correspondence points --- that a separate checker of about 600 lines
+re-validates with two independent SMT solvers (Z3 and Bitwuzla). When it
+answers \emph{different} it emits concrete channel inputs and replays
+them on XLS's own IR interpreter. The semantics used by the checker is
+itself differentially tested against that interpreter.
+
+We ran the tool on every proc that can be extracted from the XLS source
+tree, before and after the official optimizer at its default settings
+and under seven further flag settings (of eight tried): 1619 in-scope
+pairs. ViaProc proves 1544 of them equivalent for unbounded depth, each
+with a certificate accepted by both solvers; the remaining 75 pairs, all
+instances of four designs, are reported as unknown. No pair is found
+different, so the evaluation uncovered no optimizer bug. The official
+bounded check completes its deepest setting (64 activations) on 164 of
+the same pairs within 60 s per call. On 1014 machine-generated broken
+variants ViaProc reports 882 as different --- all but 8 confirmed by the
+official interpreter, among them three whose first difference lies
+beyond activation 2000 --- proves 44 harmless, and leaves 88 undecided;
+it never calls equivalent a variant that the official tools refute.
+Validating the optimizer pass by pass yields a complete, independently
+checked chain of per-pass certificates for 400 of 461 designs; no pass
+is found to change behaviour, and the chains decide no design that the
+direct proof leaves open.
+
+\hypertarget{introduction}{%
+\subsection{1. Introduction}\label{introduction}}
+
+A proc in XLS is a state machine: on every \emph{activation} it reads
+its state, may receive on input channels, may send on output channels,
+and computes its next state. The optimizer (\texttt{opt\_main}) is free
+to re-encode state, narrow bit widths, split or merge state elements,
+unroll loops, inline functions and restructure arithmetic, as long as
+the observable channel behaviour is preserved.
+
+For pure functions XLS can prove this preservation with an SMT solver.
+For procs the shipped tool unrolls a fixed number of activations. That
+is a sound way to \emph{find} shallow differences and an unsound way to
+\emph{rule out} differences: the answer ``equivalent'' only means ``no
+difference in the first \emph{N} activations''.
+
+The gap matters for exactly the designs where procs are used: counters
+that take thousands of activations to wrap, memories whose interesting
+states need a specific write history, FSMs whose rare states guard a
+different datapath. Closing it requires an inductive argument --- an
+invariant relating the two state spaces --- and inductive arguments
+produced by heuristic search are precisely the kind of result one should
+not accept without evidence.
+
+ViaProc is built around that observation:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{The search is untrusted.} It guesses a relation from
+  simulation, repairs it with solver counterexamples, and may be
+  arbitrarily wrong; a wrong guess can only lead to \texttt{UNKNOWN}.
+\item
+  \textbf{The evidence is small and explicit.} A certificate is a JSON
+  file listing, for every state bit that is not free, which constant or
+  which other state bit (possibly complemented) it equals, plus optional
+  per-leaf range constraints and an ordered list of ``node \emph{x} in
+  the optimized proc equals node \emph{y} in the original proc''.
+\item
+  \textbf{The checker is separate and does not share the search code.}
+  It depends only on the IR parser and the one-activation semantics,
+  builds a handful of quantifier-free bit-vector queries, and requires
+  each of them to be \texttt{unsat} in both Z3 and Bitwuzla.
+\item
+  \textbf{Negative answers are replayed on the reference
+  implementation.} A reported difference is a set of channel input
+  queues that makes XLS's own \texttt{eval\_proc\_main} produce
+  different outputs for the two IR files.
+\item
+  \textbf{The semantics is tested, not assumed.} The same one-activation
+  semantics, run concretely, is compared against
+  \texttt{eval\_proc\_main} on random input queues for every IR file in
+  the corpus.
+\end{itemize}
+
+Contributions:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  An unbounded equivalence checker for XLS procs before/after
+  optimization, covering state re-encoding, width narrowing, state
+  splitting, arrays, and function-level restructuring.
+\item
+  A certificate format and an independent dual-solver checker, with a
+  short soundness argument (Section 4).
+\item
+  Two techniques that made real designs go through:
+  \emph{substitution-form} certificates, and \emph{ordered internal
+  correspondence points} that are individually cheap for both solvers
+  (Section 5).
+\item
+  A benchmark of real optimizer input/output pairs built from the XLS
+  example and module tree, named by upstream path, together with scripts
+  that compare against the official bounded check and inject mutants
+  (Section 7).
+\end{enumerate}
+
+\hypertarget{background-xls-procs-and-the-official-check}{%
+\subsection{2. Background: XLS procs and the official
+check}\label{background-xls-procs-and-the-official-check}}
+
+An XLS IR package contains functions and procs. A proc has a list of
+state elements (bit vectors, tuples, arrays) with initial values and a
+body of dataflow nodes. \texttt{receive} nodes read from a channel,
+optionally guarded by a predicate and optionally non-blocking (then they
+also yield a \emph{valid} bit); \texttt{send} nodes write to a channel,
+optionally guarded; \texttt{next\_value} nodes assign the next state,
+optionally guarded. One evaluation of the body is an \emph{activation}.
+
+\texttt{check\_ir\_equivalence\_main\ a.ir\ b.ir\ -\/-activation\_count=N}
+unrolls both procs \emph{N} times from their initial states and asks an
+SMT solver whether the send outputs can differ. \texttt{N} is mandatory
+for procs; there is no unbounded mode. The check does not compare
+whether a conditional receive consumed its input.
+
+\hypertarget{what-equivalent-means-here}{%
+\subsection{3. What ``equivalent'' means
+here}\label{what-equivalent-means-here}}
+
+We keep the official notion and add one observation.
+
+\textbf{Environment.} In every activation each input channel offers an
+arbitrary data value. If the channel has a non-blocking receive, an
+arbitrary 1-bit \emph{valid} is offered as well. A blocking receive
+always gets data: stalls caused by waiting for data are outside the
+model (Section 8).
+
+\textbf{Observation of one activation.} For every output channel:
+whether a send fired, and the data if it did. For every input channel
+(unless \texttt{-\/-no-recv} is given): whether the offered value was
+consumed. The second part is not checked by the official tool; without
+it, an optimized proc that silently swallows or leaves an input would be
+called equivalent.
+
+\textbf{Assertions.} Three modes: \texttt{ignore} (assertions do not
+participate; this matches the official tool), \texttt{assume} (compare
+only activations in which the assertions of both sides hold),
+\texttt{strict} (both sides must also agree on whether their assertions
+hold).
+
+\textbf{Equivalence.} Procs A and B are equivalent if, from their
+initial states, for every sequence of environment choices, the
+observations of A and B are equal in every activation. No bound on the
+length of the sequence.
+
+\textbf{Modelling assumption.} The one-activation semantics assumes that
+within one activation no channel is received or sent twice and no state
+element is written by two \texttt{next\_value} nodes at once. The tool
+tries to prove this (\texttt{conflict\_free}); when it cannot, the
+verdict is reported with that caveat, and such pairs are listed
+separately in the results.
+
+\hypertarget{certificates-and-how-they-are-checked}{%
+\subsection{4. Certificates and how they are
+checked}\label{certificates-and-how-they-are-checked}}
+
+Flatten all state elements of both procs into a list of bit-vector
+\emph{leaves}. A certificate contains:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{map} --- for some leaves, a concatenation of \emph{pieces}; a
+  piece is a constant, or a bit range of some leaf, optionally
+  complemented. Leaves not listed map to themselves. Call the induced
+  function on joint states \emph{f}.
+\item
+  \texttt{side} --- constraints on leaves: membership in a small set of
+  values; an unsigned upper bound; or a \emph{conditional equality}
+  ``whenever leaf \emph{g} takes one of these values, leaf \emph{x}
+  equals leaf \emph{y}'', which expresses an equality that holds only in
+  some phases of a state machine. Call their conjunction \emph{Q}.
+\item
+  \texttt{lemmas} --- an ordered list of pairs (node in A, node in B),
+  including nodes inside invoked functions and unrolled loop bodies,
+  addressed by call path.
+\end{itemize}
+
+The invariant denoted by a certificate is \textbf{Inv(s) := f(s) = s ∧
+Q(s)}.
+
+The checker introduces one free variable per leaf, \emph{u}, sets
+\emph{s = f(u)}, symbolically evaluates one activation of each proc from
+\emph{s} under a shared fresh environment, obtaining next state \emph{n}
+and the observations, and emits the following obligations. Each must be
+unsatisfiable.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+name
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+formula
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+meaning
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{init} & ¬Inv(initial state) & the initial state satisfies the
+invariant \\*
+\texttt{lemma:i} & Q(s) ∧ B-node ≠ A-node & the \emph{i}-th internal
+correspondence holds \\*
+\texttt{step} & Q(s) ∧ premise ∧ ¬Inv(n) & the invariant is preserved \\*
+\texttt{prop} & Q(s) ∧ ¬property & observations agree in this
+activation \\*
+\texttt{conflict} & Q(s) ∧ premise ∧ conflict & the modelling assumption
+of Section 3 holds \\
+\end{longtable}
+
+\texttt{premise} is \emph{true} in \texttt{ignore} mode and ``all
+assertions of both sides hold'' otherwise; \texttt{property} is equality
+of observations, weakened or strengthened according to the assertion
+mode.
+
+\textbf{Why substitution form is sound.} Every state with Inv(s)
+satisfies f(s) = s, so choosing \emph{u = s} covers it. States f(u) that
+do not satisfy Inv are merely extra cases the checker also proves. The
+benefit is practical: state bits that the certificate claims equal are
+literally the same solver variable, so most of the two cones of logic
+are syntactically identical before the solver starts.
+
+\textbf{Why lemmas are sound.} While evaluating B, when the checker
+reaches a node named in the list it first emits \texttt{lemma:i} (using
+B's value as computed so far) and then replaces that value by A's
+expression. By induction on the list order: \texttt{lemma:1} contains no
+replacement; \texttt{lemma:i} contains only replacements justified by
+lemmas 1..i−1, which hold under Q(s), the same hypothesis under which
+\texttt{lemma:i} is stated. After all lemmas are discharged, the
+expressions used in \texttt{step}, \texttt{prop} and \texttt{conflict}
+are equal to the unreplaced ones under Q(s), and all three carry Q(s) as
+a hypothesis. A lemma naming a missing node, a shape mismatch, or a
+duplicate makes the certificate invalid.
+
+\textbf{Verdict levels.} \texttt{all}: every obligation is
+\texttt{unsat} in both solvers. \texttt{some}: every obligation is
+\texttt{unsat} in at least one solver and none is \texttt{sat}. Any
+\texttt{sat} rejects the certificate. Z3 is driven through its API;
+Bitwuzla receives the same obligation re-parsed from SMT-LIB text, so
+the two paths share only the term construction. \texttt{-\/-dump-smt}
+writes each obligation as a standalone SMT-LIB file for any third
+solver; the logic is \texttt{QF\_BV}, or \texttt{QF\_AUFBV} when one of
+the two extensions below is in use.
+
+\textbf{Large arrays.} A memory of a thousand words is a thousand
+leaves, and obligations that enumerate them grow with the memory. The
+certificate format does not change for such designs --- \texttt{map}
+still has one entry per element --- but the checker recognises two
+patterns over state arrays of at least 64 bit-vector elements and then
+represents the whole array by one array variable of the solver: (1)
+every element of array \emph{F} is mapped to exactly the same-index
+element of an array \emph{G} of the same shape, and no element of
+\emph{F} or \emph{G} is otherwise constrained; (2) no element of the
+array occurs in \texttt{map} or \texttt{side}. In case (1) \emph{F} and
+\emph{G} are the same variable \emph{U} in \emph{s}, and the
+corresponding part of \texttt{step} asks whether some in-range index
+\emph{k} has \emph{F′{[}k{]} ≠ G′{[}k{]}}, with \emph{k} a fresh
+variable. That is the element-wise obligation stated once. The index
+sort of \emph{U} is rounded up to a power of two; the surplus cells are
+never touched, because in the IR semantics an out-of-range read returns
+the last real element and an out-of-range write has no effect. Every
+pair of real arrays that agree element-wise can therefore be extended to
+one \emph{U}, so no state satisfying Inv is lost, and the surplus cells
+cannot influence any real element or any observation. Arrays that fit
+neither pattern are expanded as before, and \texttt{init} is always
+checked element by element.
+
+\textbf{Two optional flags.} A certificate may carry \texttt{canon} and
+\texttt{uf}. Neither adds an assumption; they select how the checker
+writes terms. With \texttt{canon}, the operands of commutative operators
+(add, multiply, and, or, xor, equality) are put in a fixed order, which
+changes no value. With \texttt{uf}, every multiplication, division and
+remainder whose operands are both non-constant and at least 8 bits wide
+is written as an application of an uninterpreted function shared by both
+procs, multiplication as \emph{f}(min(\emph{a},\emph{b}),
+max(\emph{a},\emph{b})). The real operator is one interpretation of
+\emph{f} (for multiplication because it is commutative), so any
+assignment satisfying an exact obligation also satisfies its abstracted
+form: if the abstracted obligation is \texttt{unsat}, so is the exact
+one. A certificate that asks for \texttt{uf} without needing it can only
+fail to check.
+
+\textbf{Trusted base.} The checker (\texttt{check.py}), the IR parser
+(\texttt{ir.py}), the one-activation semantics (\texttt{sem.py}), and
+the disjunction of the two solvers' soundness; for chains (Section 6)
+additionally the 50-line chain checker. The search code is not in it.
+
+\textbf{Validating the semantics.} The checker is only as good as
+\texttt{sem.py}. The same code runs with a concrete back end (Python
+integers) and a symbolic back end (solver terms). For every IR file of
+the corpus --- unoptimized and optimized --- we generate random input
+queues, run our concrete semantics and the official interpreter, and
+compare the per-channel output sequences. Results are in Section 7.2.
+Counterexamples-to-induction are additionally recomputed concretely on
+every refinement step, which would expose a disagreement between the two
+back ends as an internal error.
+
+\hypertarget{finding-certificates}{%
+\subsection{5. Finding certificates}\label{finding-certificates}}
+
+\textbf{Candidate relation from simulation.} Both procs are simulated
+jointly on random environments. For every state bit we keep its value
+sequence over all sampled states. Bits whose sequence is constant become
+constant pieces; bits with identical sequences are merged into a class
+represented by the first member; identical up to complement is recorded
+with the complement flag. Consecutive bits with the same target are
+merged into ranges. The initial state is always the first sample, which
+fixes polarities.
+
+\textbf{Refinement.} With the candidate \emph{f}, \emph{Q} we ask
+whether some state f(u) with Q steps to a state violating the candidate.
+A model is a counterexample-to-induction; we do not trust the solver's
+successor state but recompute it with the concrete simulator (which
+doubles as a cross-check of the symbolic semantics), run a short random
+burst from it, add all visited states as samples, and re-derive the
+classes. Classes only split, so the loop terminates. The per-round
+counterexample quota doubles while rounds keep exhausting it.
+
+\textbf{Arrays.} Random simulation seldom touches every element of a
+memory, so untouched elements look constant and would have to be
+corrected one element-bit at a time. For every family of leaves that are
+elements of the same array, and every bit position, we look for a single
+relation form that is consistent with the samples for \emph{all}
+elements --- ``equals the same bit of the same-index element of that
+other array'' is tried first --- and apply it uniformly; if none exists
+but some element's bit is unconstrained, all elements' bits are made
+unconstrained. References into a generalized array are then re-resolved
+in leaf order, so that a peer array keeps pointing at the element it
+tracks rather than at a stale class representative. If the generalized
+relation turns out too weak to imply the property, the prover retries
+once without generalization in the remaining time.
+
+\textbf{Internal correspondence points.} Real designs put multipliers,
+floating-point units or cipher rounds between state and outputs;
+\texttt{step} and \texttt{prop} as monolithic queries then time out even
+when the state relation is right. During simulation we also record the
+value of every internal node of both procs (including nodes inside
+functions and loop iterations). B-nodes whose value sequence matches an
+A-node become candidates. While building B's symbolic expressions we try
+to prove each candidate equal to its A partner --- first without Q
+(cacheable forever), then with Q --- and on success continue with A's
+expression in place of B's. By default a lemma is adopted only if
+\emph{both} solvers prove it within a short per-lemma budget, because
+the certificate is only as checkable as its hardest lemma: we observed
+lemmas that Bitwuzla proves in milliseconds and Z3 not within minutes,
+which would cap the certificate at level \texttt{some}.
+
+\textbf{Whole arrays.} The element-wise treatment above still builds one
+term per element. State arrays of at least 64 bit-vector elements are
+therefore kept as single solver arrays during the search as well: if, in
+all samples, such an array of B agrees element-wise with a same-shaped
+array of A, the candidate is ``equal as a whole'', and its preservation
+is checked through one fresh index as in Section 4. If no certificate is
+found this way the prover retries once with all arrays expanded. The
+emitted certificate is in the ordinary element-wise format either way.
+
+\textbf{Second round.} If the first round ends without a certificate and
+the difference search below also finds nothing, the prover is run once
+more with a fresh time budget of the same size and four additions: (i)
+commutative operands are put in a fixed order, so that operand swaps
+made by the optimizer disappear syntactically (\texttt{canon}); (ii)
+conditional equalities are added to the candidate language --- for a
+leaf \emph{g} with few sampled values and same-width leaves \emph{x} of
+A and \emph{y} of B, ``\emph{g} ∈ \emph{V} ⇒ \emph{x} = \emph{y}'',
+where \emph{V} is the set of values of \emph{g} under which \emph{x} and
+\emph{y} agreed in every sample; (iii) when the solver refutes a
+correspondence-point candidate, the refuting assignment is added to the
+samples if it satisfies \emph{Q}, which removes every other candidate it
+distinguishes at once; (iv) if the design contains multiplication or
+division, half of the budget is first spent with those operators
+uninterpreted (\texttt{uf}), and the rest with the exact semantics. The
+first round is not affected: a pair it proves never reaches the second
+round, and its certificate is the one the tool would produce with the
+second round switched off (Section 7.1 reports a byte-for-byte
+comparison). The second round is aimed at pairs harder than those the
+first round decides; on the corpora of Section 7 it decided no
+additional pair (Section 7.3), and it is described here for
+completeness.
+
+\textbf{Finding differences.} Before proving, a bounded random search
+with pre-loaded input queues looks for a difference cheaply. If no
+certificate is found, long random runs (256, 2048 and 16384 activations)
+and then a BMC from the initial states (activation by activation, with
+the environment constrained to be realizable by pre-loaded FIFO queues)
+searches for one. Any difference is first reproduced on our concrete
+simulator and then handed to \texttt{eval\_proc\_main}.
+
+\hypertarget{pass-by-pass-validation}{%
+\subsection{6. Pass-by-pass validation}\label{pass-by-pass-validation}}
+
+The optimizer is a pipeline of passes, and
+\texttt{opt\_main\ -\/-ir\_dump\_path=DIR} writes the IR after every
+pass invocation. \texttt{viaproc\ steps\ raw.ir} runs the optimizer this
+way, orders the dumps by their sequence number, drops every dump whose
+text equals that of its predecessor --- the file names carry a
+changed/unchanged marker, which we do not rely on --- and treats each
+remaining consecutive pair as one \emph{step}. On the designs of Section
+7 a run writes between 829 and 2008 dumps, of which between 4 and 344
+are distinct (median 12 for the package corpus and 122 for the proc
+corpus). Every step is an ordinary pair: it goes through the difference
+search, the prover and the certificate check of Sections 4 and 5, and
+its certificate is an ordinary certificate. If an intermediate IR uses a
+construct outside the supported subset, it is skipped and its two
+neighbouring steps are proved as one.
+
+The output is a \emph{chain}: the distinct IR files with their SHA-256
+digests, and one certificate per step. \texttt{viaproc\ check-steps}
+validates a chain without the search code. It checks that (1) every IR
+file matches its recorded digest; (2) the steps are contiguous, start at
+the input and end at the optimizer's final output; (3) every certificate
+names exactly the two files of its step and uses the comparison mode of
+the chain; (4) every certificate passes the checker of Section 4. Given
+the original pair as well, it checks that the two ends of the chain are
+those files. Equivalence in the sense of Section 3 is transitive in the
+\texttt{ignore} and \texttt{strict} modes, since the observation of each
+activation is a function of the environment choices; a valid chain
+therefore establishes equivalence of its two ends. In \texttt{assume}
+mode each step would assume a different set of assertions and the
+argument fails, so chains are not offered for it.
+
+Chains serve two purposes. A step that differs names the pass that
+introduced the difference. And a pair whose direct proof needs a
+relation the search cannot find may decompose into steps that each need
+only a simple one.
+
+\hypertarget{evaluation}{%
+\subsection{7. Evaluation}\label{evaluation}}
+
+All numbers in this section are produced by
+\texttt{scripts/paper\_tables.py} from the raw run records, and the
+tables below are copied in from its output
+(\texttt{paper/eval-tables.md}) by \texttt{scripts/paper\_splice.py}.
+The complete tables, including the per-pair lists that are only
+summarized here, are in that file.
+
+\hypertarget{setup}{%
+\subsubsection{7.1 Setup}\label{setup}}
+
+\textbf{Corpora.} Every pair is a real input and a real output of the
+official optimizer; no IR was edited by hand.
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{package}: every DSLX file under \texttt{examples},
+  \texttt{modules} and \texttt{dslx/tests} of the XLS source tree that
+  contains a proc was converted to IR with the official tools and
+  optimized with \texttt{opt\_main} at default settings. Of 162
+  candidate procs, 131 convert and optimize successfully.
+\item
+  \emph{proc}: most of those packages contain several procs wired
+  together, which is outside the scope of the tool (Section 8). Each
+  leaf proc was extracted into a package of its own and given to
+  \texttt{opt\_main} again: 406 pairs.
+\item
+  \emph{variant}: the unoptimized IR of the first two corpora was
+  optimized under eight further flag settings
+  (\texttt{-\/-opt\_level=1}, \texttt{-\/-opt\_level=2}, context
+  narrowing, best-case-throughput optimization, forced resource sharing,
+  array-index-to-select conversion, and two thresholds for splitting
+  next-value selects). A result is kept when \texttt{opt\_main} succeeds
+  and its output differs from the default output and from the earlier
+  variants of the same design: 1161 pairs, from seven of the eight
+  settings.
+\end{itemize}
+
+\textbf{Machine and budgets.} One laptop (Intel Core Ultra 7 256V, 8
+cores) running Ubuntu 24.04 under WSL2 with 7.7 GB of memory and 2 GB of
+swap. A proof attempt gets 300 s; the second round of Section 5, when it
+runs, gets another 300 s; a single solver query is cut off after 30 s.
+The official bounded check is run on every in-scope pair with
+\texttt{-\/-activation\_count} 1, 2, 4, \ldots, 64 and 60 s per call,
+stopping at the first call that does not answer ``equivalent''.
+
+\textbf{Times are wall-clock times under load.} The runs used five
+worker processes for ordinary pairs and two for a fixed list of 27 heavy
+designs (those that a preliminary run left undecided or that took more
+than 60 s), each of which needs 2--3 GB; the mutant runs of Section 7.5
+overlapped with them, and the pass-by-pass runs of Section 7.6 used up
+to six workers, part of the time alongside the verdict runs. All
+reported times therefore include contention for cores and memory. They
+are upper bounds for an idle machine, not CPU times.
+
+\textbf{Two passes.} The verdict runs were made with two builds of the
+tool. The first pass covered all pairs outside the heavy list with a
+build that did not yet have the whole-array handling of Section 4 and
+the second round of Section 5. The final build then re-ran every pair
+that the first pass had left undecided, every pair with a state array of
+64 or more elements, and all heavy pairs. For pairs without such arrays,
+the first round of the final build is meant to behave exactly like the
+first build. We tested this by proving 99 first-pass pairs again with
+the final build (sampled evenly from the package and proc pairs proved
+within 3 s): all 99 certificates are identical byte for byte.
+Independently of that, once the runs were finished, every certificate
+behind an \texttt{EQUIVALENT} verdict of Section 7.3 (1758 certificates,
+1544 for the \texttt{ignore} mode and 214 for the \texttt{strict} mode)
+was validated again with the checker of the final build: all 1758 are
+accepted by both solvers. The comparison with the official interpreter
+of Section 7.2 was likewise made with the final build.
+
+\hypertarget{the-semantics-against-the-official-interpreter}{%
+\subsubsection{7.2 The semantics against the official
+interpreter}\label{the-semantics-against-the-official-interpreter}}
+
+For every IR file with a single proc --- unoptimized and optimized
+counted separately --- three or four independently drawn sets of input
+queues were run for ten activations on our concrete semantics and on
+\texttt{eval\_proc\_main}, and the output sequence of every channel was
+compared.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 10\tabcolsep) * \real{0.1667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+corpus
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+IR files
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+outputs identical
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+operation not modelled
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+mismatch
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+other
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+package & 112 & 110 & 2 & 0 & 0 \\*
+proc & 812 & 812 & 0 & 0 & 0 \\*
+variant & 2322 & 2316 & 6 & 0 & 0 \\
+\end{longtable}
+
+No file shows a mismatch. The files in the fourth column belong to procs
+that declare channels or instantiate other procs; the IR reader rejects
+them and the pairs are counted as out of scope below.
+
+\hypertarget{verdicts-on-optimizer-inputoutput-pairs}{%
+\subsubsection{7.3 Verdicts on optimizer input/output
+pairs}\label{verdicts-on-optimizer-inputoutput-pairs}}
+
+Assertions ignored (the notion of the official check). \emph{checked by
+both} means that every obligation of the certificate is \texttt{unsat}
+in Z3 and in Bitwuzla; \emph{by one}, that one of the two timed out on
+some obligation. Times are in seconds, over the \texttt{EQUIVALENT}
+pairs: \emph{prove} is the search for the certificate, \emph{check} the
+independent certificate check.
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+& package & proc & variant \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+pairs & 131 & 406 & 1161 \\*
+out of scope & 76 & 0 & 3 \\*
+in scope & 55 & 406 & 1158 \\*
+EQUIVALENT & 52 & 394 & 1098 \\*
+checked by both & 52 & 394 & 1098 \\*
+by one & 0 & 0 & 0 \\*
+DIFFERENT & 0 & 0 & 0 \\*
+UNKNOWN & 3 & 12 & 60 \\*
+ERROR & 0 & 0 & 0 \\*
+prove med & 0.24 & 2.41 & 3.70 \\*
+prove max & 147 & 152 & 154 \\*
+check med & 0.02 & 0.28 & 0.23 \\*
+check max & 58.91 & 133 & 224 \\
+\end{longtable}
+
+Every pair that is in scope and not listed as \texttt{UNKNOWN} was
+proved equivalent for an unbounded number of activations, and every one
+of these certificates was accepted by the independent checker with both
+solvers. No pair was found different: \textbf{this evaluation did not
+uncover an optimizer bug.} All out-of-scope pairs are procs that declare
+channels or instantiate other procs.
+
+All certificates were found in the first round. On these corpora the
+second round (fixed operand order, conditional equalities, uninterpreted
+multiplication) did not decide a single additional pair.
+
+\emph{What was not decided.} The \texttt{UNKNOWN} pairs are four
+designs, each appearing several times because it is instantiated inside
+larger modules and again under different optimizer settings:
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+design
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+state bits before → after
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+undecided pairs (package / proc / variant)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+AES counter mode (\texttt{aes\_ctr}) & 515 → 451 & 1 / 1 / 8 \\*
+GHASH (\texttt{ghash}) & 354 → 354 & 1 / 1 / 8 \\*
+zstd Huffman decoder (\texttt{HuffmanDecoder}) & 5751 → 11500 & 1 / 3 /
+16 \\*
+zstd raw Huffman weights decoder (\texttt{HuffmanRawWeightsDecoder}, two
+parameterizations) & 187 → 272, 219 → 288 & 0 / 7 / 28 \\
+\end{longtable}
+
+For all of them the refinement loop of Section 5 did not reach a
+fixpoint: solver queries time out, in the first round and again in the
+second, after 740--925 s in total. We do not know whether a certificate
+in our relation language exists for these pairs.
+
+With assertions compared (\texttt{strict} mode, only pairs whose
+unoptimized IR contains an assertion), the undecided pairs are the two
+Huffman designs of the table above; the two AES designs contain no
+assertion:
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+& package & proc \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+pairs & 50 & 207 \\*
+out of scope & 32 & 0 \\*
+in scope & 18 & 207 \\*
+EQUIVALENT & 17 & 197 \\*
+checked by both & 17 & 197 \\*
+by one & 0 & 0 \\*
+DIFFERENT & 0 & 0 \\*
+UNKNOWN & 1 & 10 \\*
+ERROR & 0 & 0 \\*
+prove med & 3.66 & 3.18 \\*
+prove max & 145 & 145 \\*
+check med & 0.07 & 0.30 \\*
+check max & 75.23 & 69.67 \\
+\end{longtable}
+
+\hypertarget{the-official-bounded-check-on-the-same-pairs}{%
+\subsubsection{7.4 The official bounded check on the same
+pairs}\label{the-official-bounded-check-on-the-same-pairs}}
+
+\emph{no difference up to 64} counts the pairs on which the official
+check answers ``equivalent'' at all seven depths; \emph{both}, those
+among them that ViaProc proves for unbounded depth. Times are in seconds
+per pair, for the official check summed over the depths it ran.
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+& package & proc & variant \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+pairs & 55 & 406 & 1158 \\*
+no difference up to 64 & 32 & 79 & 53 \\*
+different & 0 & 0 & 0 \\*
+timeout & 10 & 197 & 671 \\*
+tool error & 13 & 130 & 434 \\*
+ViaProc EQUIVALENT (unbounded) & 52 & 394 & 1098 \\*
+both & 32 & 79 & 53 \\*
+official med & 0.17 & 4.81 & 60.91 \\*
+official max & 120 & 129 & 157 \\*
+ViaProc med & 0.33 & 3.34 & 4.94 \\*
+ViaProc max & 835 & 810 & 923 \\
+\end{longtable}
+
+The bounded check completes all seven depths on 164 of the 1619 in-scope
+pairs; ViaProc proves every one of those for unbounded depth. On the
+others it either exceeds 60 s at some depth --- often already at 4 or 8
+activations --- or stops with a tool error. 568 of the 577 errors are
+\texttt{UNIMPLEMENTED:\ no\ IR-to-Z3\ conversion\ for\ trace\ nodes}:
+the official check cannot translate procs that contain \texttt{trace}
+operations. The remaining 9 are internal errors raised at
+\texttt{xls/ir/proc\_testutils.cc:520}. It reports no pair as different.
+
+Verdicts on the variant corpus by optimizer setting (\texttt{o1},
+\texttt{o2}: \texttt{-\/-opt\_level}; \texttt{ctx}: context narrowing;
+\texttt{thr}: best-case throughput; \texttt{rs}: forced resource
+sharing; \texttt{sel8}: array index to select; \texttt{split0}:
+next-value select splitting):
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 12\tabcolsep) * \real{0.1429}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+setting
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+pairs
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+out of scope
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+EQUIVALENT
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+DIFFERENT
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+UNKNOWN
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+ERROR
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+ctx & 37 & 0 & 37 & 0 & 0 & 0 \\*
+o1 & 366 & 1 & 350 & 0 & 15 & 0 \\*
+o2 & 310 & 1 & 294 & 0 & 15 & 0 \\*
+rs & 161 & 0 & 146 & 0 & 15 & 0 \\*
+sel8 & 23 & 0 & 23 & 0 & 0 & 0 \\*
+split0 & 249 & 1 & 233 & 0 & 15 & 0 \\*
+thr & 15 & 0 & 15 & 0 & 0 & 0 \\
+\end{longtable}
+
+\hypertarget{machine-generated-broken-variants}{%
+\subsubsection{7.5 Machine-generated broken
+variants}\label{machine-generated-broken-variants}}
+
+To see whether the tool notices wrong optimizations, the optimized IR of
+each package and proc pair was mutated in up to five places, one
+mutation per mutant: one bit of a literal flipped (\emph{lit}), an
+operator replaced by another (\emph{op}), the first two operands of a
+node swapped (\emph{swap}), two adjacent cases of a select swapped
+(\emph{cases}), or the lowest bit of an initial state value flipped
+(\emph{init}). Mutants that the official tools reject as malformed are
+discarded (\emph{valid} counts the rest). Each remaining mutant is
+compared with the \emph{unoptimized} IR, with assertions ignored, and is
+also given to the bounded check.
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+& package & proc \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+generated & 143 & 1772 \\*
+valid & 83 & 931 \\*
+DIFFERENT & 65 & 817 \\*
+replay confirmed & 63 & 811 \\*
+replay aborts on an assertion in both & 2 & 6 \\*
+official N≤64 also different & 57 & 803 \\*
+official N≤64 saw nothing & 0 & 3 \\*
+EQUIVALENT & 10 & 34 \\*
+checked by both & 10 & 34 \\*
+UNKNOWN & 8 & 80 \\*
+ERROR & 0 & 0 \\*
+contradictions & 0 & 0 \\
+\end{longtable}
+
+\emph{Differences.} Every \texttt{DIFFERENT} verdict comes with input
+queues, and these were replayed on \texttt{eval\_proc\_main}. The replay
+shows the difference for all but 8 mutants. In those 8, an assertion
+fails in both files before the differing output and the interpreter
+stops; the verdict is correct for the \texttt{ignore} notion, which
+disregards assertions, but the interpreter cannot confirm it, and we do
+not count it as confirmed. We ran these 8 again in \texttt{assume} mode,
+which compares only activations in which the assertions hold: 3 are then
+\texttt{EQUIVALENT} with a certificate (the mutant differs only on
+inputs that violate an assertion), 4 are \texttt{DIFFERENT} with a new
+counterexample that the interpreter confirms, and 1 is \texttt{UNKNOWN}.
+
+\emph{Depth.} Three mutants of two delay-line procs pass the bounded
+check at every depth up to 64; ViaProc finds their first difference at
+activation 2046, 2047 and 2048, and the replay confirms each.
+
+\emph{Mutants without effect.} 44 mutants are \texttt{EQUIVALENT}: the
+mutation changes nothing observable (for example a literal in logic that
+the optimizer could have removed). Each has a certificate checked by
+both solvers.
+
+\emph{Undecided.} 88 mutants are undecided. For 84 of them the tool
+found an inductive relation that does not imply equal observations, and
+no counterexample: 59 are changed initial values and 25 are changed
+literals, mostly in the AXI reader and AXI stream procs of the zstd
+module. The other 4 are changed initial values of \texttt{aes\_ctr} and
+\texttt{ghash}, whose unmutated pairs are undecided as well. The bounded
+check does not separate the 88 either (it answers ``equivalent up to
+64'' for 9 and times out for the rest). Such a mutant is either
+different only in states that the difference search did not reach, or
+equivalent by an invariant outside the relation language; we cannot tell
+which, and report them as undecided.
+
+In no case does the bounded check report a difference for a mutant that
+ViaProc calls equivalent.
+
+\hypertarget{pass-by-pass-validation-1}{%
+\subsubsection{7.6 Pass-by-pass
+validation}\label{pass-by-pass-validation-1}}
+
+\texttt{viaproc\ steps} was run on every design of the package and proc
+corpora with 60 s per proof attempt and 1500 s per design, and every
+chain that was fully proved was then validated with
+\texttt{viaproc\ check-steps}.
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+& package & proc \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+designs & 131 & 406 \\*
+out of scope & 76 & 0 \\*
+run & 55 & 406 \\*
+steps tried & 1480 & 34616 \\*
+steps EQUIVALENT & 1465 & 34563 \\*
+steps DIFFERENT & 0 & 0 \\*
+steps tried, undecided & 15 & 53 \\*
+steps not tried & 1283 & 7335 \\*
+chains fully proved & 47 & 353 \\*
+chain re-checked & 47 & 353 \\*
+by both solvers & 47 & 353 \\*
+end = corpus opt.ir & 47 & 353 \\*
+steps per proved chain med & 10.00 & 85.00 \\*
+max & 142 & 205 \\*
+errors & 0 & 0 \\*
+step med & 4.16 & 2.77 \\*
+step max & 375 & 465 \\*
+design med & 6.43 & 224 \\*
+design max & 1768 & 1719 \\
+\end{longtable}
+
+No step was found different. Of 36096 steps tried, 36028 were proved and
+68 were left undecided; 8618 further steps were not reached before the
+design budget ended. 400 of the 461 chains were fully proved. Every
+fully proved chain passes the independent chain check with both solvers,
+and its last IR is byte-identical to the optimized IR of the corpus, so
+the chain certifies the same pair as Section 7.3 by a second route.
+
+The 61 chains that were not fully proved (listed one by one in
+\texttt{paper/eval-tables.md}) fall into three groups.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \emph{Design budget, 43 chains.} Every step that was tried is proved,
+  but the 1500 s end before the chain does: these chains have one to
+  three hundred steps, and a step costs several seconds under load.
+\item
+  \emph{Merged steps, 5 chains.} After the
+  \texttt{non\_synth\_separation} pass the dumps contain a construct the
+  IR reader does not accept, until a later pass removes it again. These
+  dumps are skipped and the 89 passes in between become one step, which
+  is as hard as a whole pair; the tool spent about 195 s on it without a
+  verdict. All five are nodes of a 4×4 matrix multiplier.
+\item
+  \emph{Hard single steps, 13 chains.} At least one step that consists
+  of a single pass is undecided. For \texttt{aes\_ctr} and the zstd
+  \texttt{HuffmanDecoder} this is already the first step, and every
+  further step that was tried: steps in which a pass such as dead-code
+  elimination changes very little are left undecided after 230--460 s
+  each. For \texttt{ghash} three of the first fourteen steps are
+  undecided. The remaining cases are one \texttt{bitslice\_simp} or
+  \texttt{dce} step each in a matrix-multiplier element, a Huffman FSE
+  decoder and a floating-point multiply-add, and the first steps of a
+  Huffman code builder.
+\end{enumerate}
+
+Five chains were run again with a larger design budget (7200 s, and
+14400 s for the raw Huffman weights decoder). Two processing elements of
+the matrix multiplier then show group 2 exactly: 126 of 127 steps are
+proved and the one merged step, of 85 passes, is not.
+\texttt{DecoderMux} gets through all of its 97 steps; 82 are proved and
+15 single-pass steps are not. For \texttt{aes\_ctr} 21 steps were tried
+and none was decided. The raw Huffman weights decoder, whose chains all
+ran out of budget in the default setting, proves its first 112 steps;
+the merged step that follows (189 passes) and the 22 single-pass steps
+after it are undecided.
+
+Two conclusions follow. First, no design whose whole pair is
+\texttt{UNKNOWN} in Section 7.3 has a fully proved chain, under either
+budget: on these corpora the decomposition did not decide anything that
+the direct proof could not. For \texttt{aes\_ctr} and
+\texttt{HuffmanDecoder} the chains show why: the obstacle is not the
+distance between the unoptimized and the optimized IR, since the
+refinement loop fails just the same on two almost identical versions of
+the design. Second, 46 designs that are proved directly do not finish as
+chains, because a chain pays the fixed cost of a proof once per step.
+What chains add here is a second, independent route to the same verdict
+for 400 designs and --- had a step been different --- the name of the
+pass.
+
+\emph{Tampering.} With the final build, two chains were generated again
+(\texttt{examples.memory\_proc-\/-Memory}, 18 steps, and
+\texttt{examples.proc\_iota-\/-producer}, 11 steps) and each was
+modified in five ways: an intermediate IR edited; the IR edited and its
+recorded digest updated to match; a certificate replaced by that of
+another step; a step removed; a false relation inserted into a
+certificate (one state component declared constant, once as zero and
+once as all ones). \texttt{check-steps} accepts both unmodified chains
+and rejects every modified one: the first by the digest of the IR file,
+the second and third because the digests recorded in the certificate do
+not match the two files of the step, the fourth because the steps are no
+longer contiguous, and the fifth because the certificate fails its
+check. The test is \texttt{scripts/tamper\_chain.py}.
+
+\hypertarget{summary-of-what-is-and-is-not-shown}{%
+\subsubsection{7.7 Summary of what is and is not
+shown}\label{summary-of-what-is-and-is-not-shown}}
+
+\begin{itemize}
+\tightlist
+\item
+  Shown: for 1544 of 1619 in-scope optimizer input/output pairs,
+  unbounded equivalence with a certificate accepted by two solvers;
+  agreement of the semantics with the official interpreter on every
+  tested file; no wrong \texttt{EQUIVALENT} on any mutant that the
+  official tools can refute; for 400 designs, a second proof as a chain
+  of per-pass certificates.
+\item
+  Not shown: anything about the 79 out-of-scope pairs; the 75 undecided
+  pairs of four designs; the 88 undecided mutants. No optimizer bug was
+  found, so the evaluation demonstrates the method on correct
+  optimizations and on injected faults only.
+\end{itemize}
+
+\hypertarget{limitations}{%
+\subsection{8. Limitations}\label{limitations}}
+
+\begin{itemize}
+\tightlist
+\item
+  Stalls are not modelled: a blocking receive always succeeds. Two procs
+  that differ only in \emph{when} they block are outside the notion of
+  equivalence used here (and by the official tool).
+\item
+  One proc per IR file. Packages with several procs are handled by
+  extracting each leaf proc into its own package and re-running the
+  official optimizer on it; procs that declare channels or instantiate
+  other procs are out of scope.
+\item
+  The relation language is bit-level equalities, complements, constants,
+  per-leaf ranges and equalities conditional on one leaf. Invariants
+  that need arithmetic between leaves (e.g.~\texttt{a\ =\ b\ +\ 1}) are
+  not expressible; such pairs end as \texttt{UNKNOWN}.
+\item
+  Internal correspondence points pair nodes with identical sampled
+  values only. When the optimizer duplicates an operator and selects
+  between the copies, pairing fails and the solvers must do the work.
+  When thousands of nodes share a sampled value sequence, discharging
+  the candidates one by one can exhaust the budget.
+\item
+  Whole-array handling covers bit-vector arrays that are equal as a
+  whole to an array of the other proc, or unconstrained. A memory that
+  the optimizer re-packs into a different shape is expanded element by
+  element.
+\item
+  The differential test of Section 7.2 runs ten activations per input
+  set; agreement of our semantics with the official interpreter on
+  longer runs is not tested systematically.
+\item
+  \texttt{UNKNOWN} is a real outcome and is reported as such, with the
+  reason.
+\end{itemize}
+
+\hypertarget{related-work}{%
+\subsection{9. Related work}\label{related-work}}
+
+Citations are keys into \texttt{paper/viaproc.bib}; every entry there
+was checked against the publisher record.
+
+Translation validation checks each run of a compiler instead of the
+compiler itself (Pnueli, Siegel, and Singerman 1998; Necula 2000);
+Alive2 applies it to LLVM with bounded loops (Lopes et al. 2021).
+Verified HLS (Herklotz et al. 2021) and verified compilers (Leroy 2009)
+take the opposite route of proving the compiler once.
+
+For hardware compilers, translation validation has been applied to an
+application-to-CGRA flow with static schedules (Melchert et al. 2025)
+and to an asynchronous dataflow compiler (Lin, Gancher, and Parno 2024).
+For latency-insensitive dataflow circuits, rewrites have been verified
+by model checking a miter of the two circuits (Elakhras et al. 2025),
+and inductive invariants have been generated automatically to scale
+their verification (Xu and Josipović 2023). Kubavat validates each
+output of a SystemVerilog-to-SystemC converter by reading the generated
+C++ with the meaning C++ and SystemC give it and proving it equivalent
+to a netlist of the source with one inductive step over registers
+matched one to one by name; a pair on which that step fails goes to a
+bounded check, which is not counted as a proof (Kubavat 2026).
+EquivFusion lowers PyTorch, C/C++, Chisel, Verilog and gate-level
+netlists through MLIR into one representation and exports a miter of two
+designs to SMT-LIB, BTOR2 or AIGER; it is aimed at datapath-intensive
+designs, and sequential designs are unrolled over a chosen number of
+clock cycles (Zhu et al. 2026). ViaProc addresses a different object ---
+XLS procs under the activation semantics of the XLS IR (Google, n.d.)
+--- and its output is a certificate that a separate checker validates.
+
+Sequential equivalence checking by signal correspondence (Eijk 2000)
+computes the greatest inductive set of candidate register and signal
+equivalences from simulation classes; our refinement loop is the same
+fixpoint at the level of XLS state bits, with solver models replaced by
+concretely recomputed successors. Internal equivalence points go back to
+combinational equivalence checking with cut points (Kuehlmann and Krohm
+1997). Here the equivalences are made part of an ordered, independently
+checked certificate rather than an internal solver optimisation.
+
+Certifying model checkers emit inductive invariants that a small checker
+validates (Yu, Biere, and Heljanko 2019). Seufert and Scholl build a
+certifying sequential equivalence checker for bit-level circuits that
+were retimed and resynthesized: IC3 is given signal correspondences
+suggested by simulation as speculated invariants, and the inductive
+invariant it ends with is validated by an independent checker,
+Certifaiger (Seufert and Scholl 2026). Our certificates follow the same
+discipline for a two-design relational property at the word level of a
+compiler IR, and require agreement of two SMT solvers, Z3 (Moura and
+Bjørner 2008) and Bitwuzla (Niemetz and Preiner 2023).
+
+Four pieces of work are close to ours in subject. Cheng and Zhang check
+a scheduled XLS IR against the RTL generated from it by symbolic
+execution over pipeline stages, with the correspondence recorded by
+instrumenting code generation (Cheng and Zhang 2026); the pair compared
+is IR and RTL, not the IR before and after optimization. The
+\texttt{xlsynth-driver\ bx-prove-invariant} command proves per-cycle
+invariants of BX clocked blocks by k-induction or bounded model checking
+(XLSynth contributors 2026); channel and token operations are not part
+of BX. \texttt{xlsynth-kind} translates pure step functions
+\texttt{f(input,\ state)\ -\textgreater{}\ (output,\ state)} written in
+DSLX or XLS IR to Lustre and proves observational equivalence of two of
+them with Kind 2 (Leary 2026); it does not take procs or channels, and
+its example pairs are hand-written rather than optimizer inputs and
+outputs. Azadi et al.~describe an engineering-change-order flow for XLS:
+a graph-edit-distance diff between the original and the revised IR is
+turned into a patch, and the patched IR is checked against the revised
+IR (Azadi et al. 2026). For their five function-based designs that check
+is made at the IR level with the Z3-based checker that ships with XLS.
+For their two proc-based designs they report that this checker could not
+be applied; the IR-level column of their Table VIII reads ``N/A'' for
+both, and they turn to a commercial RTL equivalence checker, which
+passed one of the two and did not finish on the other. An IR-level check
+of procs that is not bounded by an activation count is what ViaProc
+provides for optimizer inputs and outputs; we have not run it on their
+patched-versus-revised pairs.
+
+XLS itself ships only the bounded proc check described in Section 2: the
+help text of \texttt{check\_ir\_equivalence\_main} states that
+\texttt{-\/-activation\_count} must be passed when the top is a proc.
+Recent changes to the XLS repository (pull requests \#4555, \#5481 and
+\#5535 of \texttt{google/xls}) extend the unrolling of procs to
+functions; they remain bounded by a fixed number of activations.
+
+A search on 2026-12-15 in OpenAlex, Crossref, arXiv and GitHub
+(repositories and the issues of \texttt{google/xls}) and by web search
+found no published work or public tool that checks channel-communicating
+XLS procs before and after optimization for an unbounded number of
+activations. Google Scholar, DBLP and CNKI could not be queried
+directly, so the search is not exhaustive.
+
+\hypertarget{artifact}{%
+\subsection{10. Artifact}\label{artifact}}
+
+Repository layout, exact tool versions (XLS release
+\texttt{v0.0.0-11443-g938f98bd2}, source commit \texttt{938f98b},
+z3-solver 5.5.0, bitwuzla 0.11.1, Python 3.12), and the commands that
+regenerate every table are listed in the README. Each
+\texttt{EQUIVALENT} row has its \texttt{cert.json}; each
+\texttt{DIFFERENT} row has its \texttt{cex.json}. The raw run records
+(\texttt{pairs*.jsonl}, \texttt{mutants*.jsonl}, \texttt{steps*.jsonl},
+one JSON object per line) are in the artifact next to them;
+\texttt{scripts/paper\_tables.py} turns them into
+\texttt{paper/eval-tables.md} and \texttt{paper/eval-tables.json}, and
+\texttt{scripts/paper\_splice.py} copies the tables of Section 7 from
+there into this text. \texttt{scripts/repro\_bundle.sh} checks an
+unpacked artifact without repeating the runs: it verifies the files
+against their digests, regenerates the tables and compares them byte for
+byte, re-validates every certificate with the independent checker,
+replays every counterexample on \texttt{eval\_proc\_main}, re-proves a
+sample of pairs from scratch, and, given the XLS source tree, rebuilds
+the three corpora and compares them with the bundled ones.
+
+\hypertarget{ai-usage-declaration}{%
+\subsection{AI usage declaration}\label{ai-usage-declaration}}
+
+Generative AI tools were used under the author's direction for method
+design, implementation, experiments, manuscript drafting, literature
+search and review: Claude Code (Anthropic; models Mythos 5.2 and Haiku
+5.5) and DeepSeek Harness (model glm-5.4). The author defined the
+research problem and all requirements, decided the scope and evaluation
+design at every stage, reviewed every output before release, and takes
+full responsibility for the content.
+
+\hypertarget{bibliography}{%
+\section*{References}\label{bibliography}}
+\addcontentsline{toc}{section}{References}
+
+\hypertarget{refs}{}
+\begin{CSLReferences}{1}{0}
+\leavevmode\vadjust pre{\hypertarget{ref-azadi26eco}{}}%
+Azadi, Alireza, Paul Rigge, Ethan Mahintorabi, and Kenneth B. Kent.
+2026. {``Graph-Based {ECO} and Patch Generation for High-Level
+Synthesis.''} arXiv preprint arXiv:2604.14248v1 {[}cs.SE{]}.
+\url{https://arxiv.org/abs/2604.14248}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-cheng26seqec}{}}%
+Cheng, Zi, and LeFei Zhang. 2026. {``Sequential Equivalence Checking for
+Specialized {IR} via Instrumentation-Based Symbolic Execution.''} In
+\emph{Theoretical Computer Science: 43rd National Conference of
+Theoretical Computer Science, {NCTCS} 2025, Kunming, China, August 3--5,
+2025, Revised Selected Papers}, edited by Minming Li, Jialin Zhang, and
+Zhiping Cai, 2710:35--49. Communications in Computer and Information
+Science. Singapore: Springer Nature Singapore.
+\url{https://doi.org/10.1007/978-981-95-3643-6_3}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-eijk00seqec}{}}%
+Eijk, C. A. J. van. 2000. {``Sequential Equivalence Checking Based on
+Structural Similarities.''} \emph{IEEE Transactions on Computer-Aided
+Design of Integrated Circuits and Systems} 19 (7): 814--19.
+\url{https://doi.org/10.1109/43.851997}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-elakhras25rewrites}{}}%
+Elakhras, Ayatallah, Jiahui Xu, Martin Erhart, Paolo Ienne, and Lana
+Josipović. 2025. {``{ElasticMiter}: Formally Verified Dataflow Circuit
+Rewrites.''} In \emph{Proceedings of the ACM International Conference on
+Architectural Support for Programming Languages and Operating Systems
+(ASPLOS '25), Volume 2}, 293--308. ACM.
+\url{https://doi.org/10.1145/3676641.3715993}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-xls}{}}%
+Google. n.d. {``{XLS}: Accelerated {HW} Synthesis.''}
+\url{https://github.com/google/xls}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-herklotz21vericert}{}}%
+Herklotz, Yann, James D. Pollard, Nadesh Ramanathan, and John Wickerson.
+2021. {``Formal Verification of High-Level Synthesis.''}
+\emph{Proceedings of the ACM on Programming Languages} 5 (OOPSLA):
+1--30. \url{https://doi.org/10.1145/3485494}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-kubavat26svcc}{}}%
+Kubavat, Mayur. 2026. {``Translation Validation of
+{SystemVerilog}-to-{SystemC} {RTL} Conversion by Reading the Generated
+{C++}.''} arXiv preprint arXiv:2611.31674v1 {[}cs.AR{]}.
+\url{https://arxiv.org/abs/2611.31674}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-kuehlmann97cuts}{}}%
+Kuehlmann, Andreas, and Florian Krohm. 1997. {``Equivalence Checking
+Using Cuts and Heaps.''} In \emph{Proceedings of the 34th Annual Design
+Automation Conference (DAC '97)}, 263--68. New York, NY, USA: ACM.
+\url{https://doi.org/10.1145/266021.266090}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-xlsynthkind}{}}%
+Leary, Christopher D. 2026. {``Xlsynth-Kind: {XLS} {IR} to {Lustre}
+Translation and Equivalence Proofs with {Kind2}.''}
+\url{https://github.com/xlsynth/xlsynth-kind}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-leroy09compcert}{}}%
+Leroy, Xavier. 2009. {``Formal Verification of a Realistic Compiler.''}
+\emph{Communications of the ACM} 52 (7): 107--15.
+\url{https://doi.org/10.1145/1538788.1538814}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-lin24dataflowtv}{}}%
+Lin, Zhengyao, Joshua Gancher, and Bryan Parno. 2024. {``{FlowCert}:
+Translation Validation for Asynchronous Dataflow via Dynamic Fractional
+Permissions.''} \emph{Proceedings of the ACM on Programming Languages} 8
+(OOPSLA2): 499--526. \url{https://doi.org/10.1145/3689729}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-lopes21alive2}{}}%
+Lopes, Nuno P., Juneyoung Lee, Chung-Kil Hur, Zhengyang Liu, and John
+Regehr. 2021. {``{Alive2}: Bounded Translation Validation for {LLVM}.''}
+In \emph{Proceedings of the 42nd ACM SIGPLAN International Conference on
+Programming Language Design and Implementation (PLDI '21)}, 65--79. New
+York, NY, USA: ACM. \url{https://doi.org/10.1145/3453483.3454030}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-melchert25acceltv}{}}%
+Melchert, Jackson, Caleb Terrill, Áron Ricardo Perez-Lopez, Clark
+Barrett, and Priyanka Raina. 2025. {``Automated Translation Validation
+of a Compiler for Statically Scheduled Accelerators.''} In \emph{Formal
+Methods in Computer-Aided Design (FMCAD 2025)}, 198--208. TU Wien
+Academic Press.
+\url{https://doi.org/10.34727/2025/isbn.978-3-85448-084-6_26}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-moura08z3}{}}%
+Moura, Leonardo de, and Nikolaj Bjørner. 2008. {``{Z3}: An Efficient
+{SMT} Solver.''} In \emph{Tools and Algorithms for the Construction and
+Analysis of Systems (TACAS 2008)}, edited by C. R. Ramakrishnan and
+Jakob Rehof, 4963:337--40. Lecture Notes in Computer Science. Berlin,
+Heidelberg: Springer.
+\url{https://doi.org/10.1007/978-3-540-78800-3_24}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-necula00tv}{}}%
+Necula, George C. 2000. {``Translation Validation for an Optimizing
+Compiler.''} In \emph{Proceedings of the ACM SIGPLAN 2000 Conference on
+Programming Language Design and Implementation (PLDI '00)}, 83--94. New
+York, NY, USA: ACM. \url{https://doi.org/10.1145/349299.349314}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-niemetz23bitwuzla}{}}%
+Niemetz, Aina, and Mathias Preiner. 2023. {``Bitwuzla.''} In
+\emph{Computer Aided Verification: 35th International Conference (CAV
+2023), Part II}, edited by Constantin Enea and Akash Lal, 13965:3--17.
+Lecture Notes in Computer Science. Cham: Springer.
+\url{https://doi.org/10.1007/978-3-031-37703-7_1}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-pnueli98tv}{}}%
+Pnueli, A., M. Siegel, and E. Singerman. 1998. {``Translation
+Validation.''} In \emph{Tools and Algorithms for the Construction and
+Analysis of Systems (TACAS 1998)}, edited by Bernhard Steffen,
+1384:151--66. Lecture Notes in Computer Science. Berlin, Heidelberg:
+Springer. \url{https://doi.org/10.1007/BFb0054170}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-seufert26sweep}{}}%
+Seufert, Tobias, and Christoph Scholl. 2026. {``Certified Sequential
+Sweep Without Unrolling.''} In \emph{Proceedings of the 26th Conference
+on Formal Methods in Computer-Aided Design -- {FMCAD} 2026}, edited by
+Bruno Dutertre and Bettina Könighofer, 472--84. TU Wien Academic Press.
+\url{https://doi.org/10.34727/2026/isbn.978-3-85448-093-8_51}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-xlsynthcrate}{}}%
+XLSynth contributors. 2026. {``Xlsynth-Crate:
+\texttt{xlsynth-driver\ bx-prove-invariant} (k-Induction and Bounded
+Model Checking for {BX} Clocked Blocks).''}
+\url{https://github.com/xlsynth/xlsynth-crate}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-xu23invariants}{}}%
+Xu, Jiahui, and Lana Josipović. 2023. {``Automatic Inductive Invariant
+Generation for Scalable Dataflow Circuit Verification.''} In \emph{2023
+IEEE/ACM International Conference on Computer Aided Design (ICCAD)},
+1--9. IEEE. \url{https://doi.org/10.1109/ICCAD57390.2023.10323796}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-yu19certifying}{}}%
+Yu, Zhengqi, Armin Biere, and Keijo Heljanko. 2019. {``Certifying
+Hardware Model Checking Results.''} In \emph{Formal Methods and Software
+Engineering: 21st International Conference on Formal Engineering Methods
+(ICFEM 2019)}, edited by Yamine Ait-Ameur and Shengchao Qin,
+11852:498--502. Lecture Notes in Computer Science. Cham: Springer.
+\url{https://doi.org/10.1007/978-3-030-32409-4_32}.
+
+\leavevmode\vadjust pre{\hypertarget{ref-zhu26equivfusion}{}}%
+Zhu, Jiaying, Baoqi Zhang, Mengxia Tao, Kezhi Li, Hao Yan, Qiang Xu, and
+Min Li. 2026. {``{EquivFusion}: Unifying Hardware Equivalence Checking
+from Algorithms to Netlists via {MLIR}.''} In \emph{{FSE} Companion '26:
+Proceedings of the 34th {ACM} International Conference on the
+Foundations of Software Engineering}, 102--6. New York, NY, USA: ACM.
+\url{https://doi.org/10.1145/3803437.3806400}.
+
+\end{CSLReferences}
+
+\end{document}

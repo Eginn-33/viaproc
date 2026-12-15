@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "viaproc"
+version = "0.1.0"
+description = "Unbounded, certificate-producing equivalence checking for Google XLS procs"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "VIATREE Research" }]
+dependencies = ["z3-solver>=4.13", "bitwuzla>=0.7"]
+
+[project.scripts]
+viaproc = "viaproc.cli:main"
+
+[tool.setuptools]
+packages = ["viaproc"]
