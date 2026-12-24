@@ -797,7 +797,7 @@ The artifact is available at <https://github.com/Eginn-33/viaproc> and archived 
 ## AI usage declaration
 
 Generative AI tools were used under the author's direction for method design, implementation, experiments,
-manuscript drafting, literature search and review: Claude Code (Anthropic; models Mythos 5.2 and Haiku 5.5)
+manuscript drafting, literature search and review: Claude Code (Anthropic; models Mythos 5.2, Haiku 5.5 and Opus 5.5)
 and DeepSeek Harness (model glm-5.4). The author defined the research problem and all requirements, decided
 the scope and evaluation design at every stage, reviewed every output before release, and takes full
 responsibility for the content.
