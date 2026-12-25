@@ -118,7 +118,7 @@ VIATREE Research, VIATREE LLC\\
 303@viatreebot.com\\
 ORCID:
 \href{https://orcid.org/0009-0005-5442-505X}{0009-0005-5442-505X}\\
-December 15, 2026
+December 15, 2026; version 2, December 25, 2026
 
 \hypertarget{abstract}{%
 \subsection{Abstract}\label{abstract}}
@@ -132,16 +132,17 @@ activations. A bug that needs more activations to show, or that depends
 on a state that is not reachable in \emph{N} steps, is invisible to it.
 
 We present ViaProc, a translation validator for the XLS proc optimizer
-that decides equivalence for an \emph{unbounded} number of activations
-and does not ask for its search to be trusted. When it answers
-\emph{equivalent} it emits a small certificate --- a bit-level
-correspondence between the two state spaces, a few range constraints,
-and an ordered list of internal correspondence points --- that a
-separate checker (about 600 lines on top of the 1700-line IR parser and
-semantics) re-validates with two SMT solvers (Z3 and Bitwuzla). When it
-answers \emph{different} it emits concrete channel inputs and replays
-them on XLS's own IR interpreter. The semantics used by the checker is
-itself differentially tested against that interpreter.
+that proves equivalence for an \emph{unbounded} number of activations
+when it finds a certificate (and otherwise reports a concrete difference
+or \emph{unknown}), and does not ask for its search to be trusted. When
+it answers \emph{equivalent} it emits a small certificate --- a
+bit-level correspondence between the two state spaces, a few range
+constraints, and an ordered list of internal correspondence points ---
+that a separate checker (about 600 lines on top of the 1700-line IR
+parser and semantics) re-validates with two SMT solvers (Z3 and
+Bitwuzla). When it answers \emph{different} it emits concrete channel
+inputs and replays them on XLS's own IR interpreter. The semantics used
+by the checker is itself differentially tested against that interpreter.
 
 We ran the tool on every non-test, non-parametric proc under the
 \texttt{examples}, \texttt{modules} and \texttt{dslx/tests} directories
@@ -150,19 +151,39 @@ the official optimizer at its default settings and under seven further
 flag settings (of eight tried): 1619 in-scope pairs. ViaProc proves 1544
 of them equivalent for unbounded depth, each with a certificate accepted
 by both solvers; the remaining 75 pairs, all instances of four designs,
-are reported as unknown. No pair is found different, so the evaluation
-uncovered no optimizer bug. The official bounded check, run with its Z3
-backend, completes its deepest setting (64 activations) on 164 of the
+are reported as unknown. No pair is found different with assertions
+ignored, so the evaluation uncovered no optimizer bug; it does not rule
+one out in the undecided pairs. The official bounded check, run with its
+Z3 backend, completes its deepest setting (64 activations) on 164 of the
 same pairs within 60 s per call. On 1014 machine-generated broken
 variants ViaProc reports 882 as different --- all but 8 confirmed by the
 official interpreter, among them three whose first difference lies
 beyond activation 2000 --- proves 44 harmless, and leaves 88 undecided;
-it never calls equivalent a variant that the official tools refute (the
-bounded check gives an answer for 15 of the 44). Validating the
-optimizer pass by pass yields a complete, independently checked chain of
-per-pass certificates for 400 of 461 designs; no pass is found to change
-behavior, and the chains decide no design that the direct proof leaves
-open.
+in this experiment it never calls equivalent a variant that the official
+tools refute (the bounded check gives an answer for 15 of the 44).
+Validating the optimizer pass by pass yields a complete, independently
+checked chain of per-pass certificates for 400 of 461 designs; no pass
+is found to change behavior, and the chains decide no design that the
+direct proof leaves open.
+
+Version 2 addresses, in part, two of the limitations stated for version
+1. The relation language gains linear arithmetic between state elements
+(equalities and difference bounds modulo 2\^{}W), found by the same
+guess-and-refine loop and re-proved by the checker; and packages in
+which procs are wired together by channels are handled by elaborating
+the proc network, requiring the same network on both sides and proving
+it proc by proc, with a network certificate that a separate command
+re-derives and re-checks (the elaboration and ordering code is part of
+the trusted base; every per-proc certificate is validated again by both
+solvers). Of the 79 pairs that version 1 excluded, 25 packages with 94
+proc instances are now proved equivalent; the other 54 are reported as
+unknown: in 51 of them some proc leaves the order of two channel
+operations open, and in 3 a proc has several operations on one channel
+that are not all ordered alike. The arithmetic relations prove six state
+re-encodings, written for this purpose, that version 1 could not decide;
+on the 174 records that version 1 left undecided (86 optimizer-pair
+records in the two assertion modes and 88 mutants) the new round decides
+none; 90 of them again end in the time limit.
 
 \hypertarget{introduction}{%
 \subsection{1. Introduction}\label{introduction}}
@@ -195,13 +216,17 @@ ViaProc is built around that observation:
 \item
   \textbf{The search is untrusted.} It guesses a relation from
   simulation, repairs it with solver counterexamples, and may be
-  arbitrarily wrong; a wrong guess can only lead to \texttt{UNKNOWN}.
+  arbitrarily wrong; a wrong guess can only lead to \texttt{UNKNOWN}, to
+  a certificate that the checker rejects, or to a difference that the
+  official interpreter does not confirm (reported as unconfirmed).
 \item
   \textbf{The evidence is small and explicit.} A certificate is a JSON
   file listing, for every state bit that is not free, which constant or
   which other state bit (possibly complemented) it equals, plus optional
-  per-leaf range constraints and an ordered list of ``node \emph{x} in
-  the optimized proc equals node \emph{y} in the original proc''.
+  per-leaf range constraints, equalities conditional on a phase
+  variable, linear relations between state elements (version 2) and an
+  ordered list of ``node \emph{x} in the optimized proc equals node
+  \emph{y} in the original proc''.
 \item
   \textbf{The checker is separate and does not share the search code.}
   It depends only on the IR parser and the one-activation semantics,
@@ -213,11 +238,12 @@ ViaProc is built around that observation:
   queues that makes XLS's own \texttt{eval\_proc\_main} produce
   different outputs for the two IR files.
 \item
-  \textbf{The semantics is tested, not assumed.} The same one-activation
-  semantics, run concretely, is compared against
+  \textbf{The semantics is differentially tested.} The same
+  one-activation semantics, run concretely, is compared against
   \texttt{eval\_proc\_main} on random input queues for the IR files of
-  the corpus (Section 7.2 reports how many of them the comparison
-  covers).
+  the corpus, and its symbolic back end is compared with its concrete
+  back end on an edge-case design (Section 7.2 reports what the tests
+  cover and what they do not).
 \end{itemize}
 
 Contributions:
@@ -242,6 +268,11 @@ Contributions:
   example and module tree, named by upstream path, together with scripts
   that compare against the official bounded check and inject mutants
   (Section 7).
+\item
+  (Version 2.) Arithmetic relations between state elements as
+  certificate constraints, and a compositional treatment of proc
+  networks with its own separately re-checked certificate (Sections 4, 5
+  and 7.7).
 \end{enumerate}
 
 \hypertarget{background-xls-procs-and-the-official-check}{%
@@ -292,6 +323,13 @@ initial states, for every sequence of environment choices, the
 observations of A and B are equal in every activation. No bound on the
 length of the sequence.
 
+\textbf{Order within an activation.} For a single proc the relative
+order of the channel operations within one activation is not part of the
+observation. It matters only when an activation can stop half-way at a
+blocking receive, which the environment model above excludes; for proc
+networks, where it does matter, Section 4 requires the order to be the
+same on both sides.
+
 \textbf{Modeling assumption.} The one-activation semantics assumes that
 within one activation no channel is received or sent twice and no state
 element is written by two \texttt{next\_value} nodes at once. The tool
@@ -319,6 +357,21 @@ Flatten all state elements of both procs into a list of bit-vector
   ``whenever leaf \emph{g} takes one of these values, leaf \emph{x}
   equals leaf \emph{y}'', which expresses an equality that holds only in
   some phases of a state machine. Call their conjunction \emph{Q}.
+
+  Since version 2 (certificate format \texttt{viaproc-cert/2}) a
+  constraint may also be \emph{linear}: for leaves
+  \emph{x}₁\ldots{}\emph{x}ₖ, integer coefficients \emph{c}ᵢ, a width
+  \emph{W} not smaller than any of the leaves, and constants \emph{lo}
+  and \emph{span}, ``(Σ \emph{c}ᵢ·zext\_W(\emph{x}ᵢ) − \emph{lo}) mod
+  2\^{}W ≤ \emph{span}'' (unsigned). With \emph{span} = 0 this is a
+  linear equality modulo 2\^{}W, such as \emph{x} − \emph{y} = 7 or
+  \emph{x} = \emph{y} + \emph{z}; with \emph{W} one bit wider than the
+  leaves and \emph{lo} = 0 it expresses an ordering \emph{x} ≥ \emph{y},
+  and in general a bound \emph{lo} ≤ \emph{x} − \emph{y} ≤ \emph{lo} +
+  \emph{span}. The checker translates it into a bit-vector term on its
+  own; it is one more conjunct of \emph{Q}, so nothing below changes.
+  Checkers that only know format \texttt{viaproc-cert/1} reject such a
+  certificate by its format.
 \item
   \texttt{lemmas} --- an ordered list of pairs (node in A, node in B),
   including nodes inside invoked functions and unrolled loop bodies,
@@ -448,11 +501,106 @@ form: if the abstracted obligation is \texttt{unsat}, so is the exact
 one. A certificate that asks for \texttt{uf} without needing it can only
 fail to check.
 
-\textbf{Trusted base.} The checker (\texttt{check.py}, 580 lines), the
+\textbf{Proc networks (version 2).} A package whose top proc declares
+channels (\texttt{chan}) or instantiates other procs
+(\texttt{proc\_instantiation}) is a network. It is elaborated from the
+top: every instance has a path of instance names, every channel is
+either an interface channel of the top or an internal channel identified
+by the path of the instance that declares it and its name, and every
+interface channel of an instance is bound to one of them. The two sides
+must have the same set of instance paths, the same binding for every
+instance, the same declaration (apart from the numeric \texttt{id}) for
+every internal channel, the same order of these declarations within
+every proc, and the same top interface; procs that the top does not
+reach are ignored. Each proc used by an instance is then written out as
+a package of its own, with all functions of the package: an internal
+channel that the proc itself sends on becomes an output channel of that
+name, one it receives on becomes an input channel with the suffix
+\texttt{\_\_viaproc\_r} (both, for a channel that loops back into the
+same proc), and \texttt{chan} and \texttt{proc\_instantiation} lines are
+dropped. This split is a deterministic text transformation. Each
+distinct pair of split-out procs is proved with the single-proc method,
+with \texttt{obs\_recv} on. A \emph{network certificate} records the
+digests of the two packages and, for each proc pair, its instances, the
+digests of the two split-out texts and the file of its ordinary
+certificate. The network checker (\texttt{viaproc\ check-net})
+re-elaborates, re-aligns and re-splits both packages, compares
+everything with the network certificate, and requires every per-proc
+certificate to be accepted by both solvers with \texttt{conflict\_free}
+true and with the mode of the network.
+
+\emph{Order of channel operations.} An XLS activation is not atomic: its
+channel operations are performed one at a time, and the activation stops
+at a blocking receive whose FIFO is empty (or at a send whose FIFO is
+full), with the operations before it already in effect. Equal
+per-activation observations do not cover this. If one side sends a
+request and then waits for the reply while the other waits first, every
+activation makes the same observations, yet the second network deadlocks
+(\texttt{bench/net/order\_swap/}; \texttt{eval\_proc\_main} reports the
+deadlock). Requiring the same order relation on both sides is not enough
+either: when two channel operations are not ordered by token or data
+dependence, the interpreter chooses their order from the shape of the
+whole node graph, including nodes unrelated to channels, so two procs
+whose channel operations are equally unordered can still be executed in
+different orders (\texttt{bench/net/unordered/}: one side deadlocks, the
+other does not, and running \texttt{opt\_main} on the deadlocking side
+removes a dead node and with it the deadlock). Both the prover and the
+network checker therefore require, for every pair of split-out procs,
+that the channel operations are \emph{totally ordered} and in the same
+order on both sides. Label each \texttt{send} and \texttt{receive} node
+by its channel and kind, and say that \emph{u} precedes \emph{v} if the
+result of \emph{u} reaches \emph{v} through operands (tokens or data,
+any number of steps); on each side any two distinct labels must be
+related, and the two relations must be equal. When one label has several
+nodes (sends with mutually exclusive predicates, say), all of them must
+stand in the same relation to every other label. Finally, the instances
+must be instantiated in the same order on both sides (the order of the
+\texttt{proc\_instantiation} lines, expanded depth first): the
+interpreter runs the instances in that order, and with a non-blocking
+receive the result depends on whether its producer has already run
+(\texttt{bench/net/inst\_order/}: two networks that differ only in the
+order of two instantiation lines print different outputs). The
+total-order condition excludes procs whose channel operations within an
+activation are independent of each other; those networks are reported as
+\texttt{UNKNOWN} (Section 7.7).
+
+\emph{Why this is enough.} Whatever order an implementation chooses, it
+respects token and data dependences, so in every activation of a
+split-out proc the channel operations are performed in the one sequence
+fixed by the total order, the same on both sides. Execute both networks
+step by step, a step being the next channel operation of some instance.
+A per-proc certificate says that for every sequence of inputs the two
+procs make the same observations, which include whether each input was
+consumed. Whether an operation is performed and what it sends can depend
+only on data received by operations before it in the sequence, so, given
+that data, the operation behaves the same on both sides. By induction
+over the steps, with the same scheduling choices on both sides: all FIFO
+contents are equal, every instance is at the same position of the same
+sequence and in a state covered by its certificate, and the next
+operation is performed or skipped, blocks or not, and receives or sends
+the same values on both sides. Hence the two networks have the same
+external channel behavior, including whether and where they block,
+provided both sides choose the same instance to run next. The XLS
+interpreter does so: it runs the instances in instantiation order, which
+the check requires to be the same, and the progress of every instance is
+the same on both sides. A network with blocking receives only would not
+need this (its result does not depend on the schedule); it is there for
+non-blocking receives. The argument does not depend on whether sends can
+block on a full FIFO. The split-out procs treat internal channels as
+ordinary inputs and outputs, so the certificates cover the particular
+inputs that the FIFO contents provide.
+
+A pair that differs in isolation does not show that the networks differ,
+since the neighbors of the instance may never produce the distinguishing
+inputs; the verdict on a network is therefore \texttt{EQUIVALENT} or
+\texttt{UNKNOWN}.
+
+\textbf{Trusted base.} The checker (\texttt{check.py}, 621 lines), the
 IR parser (\texttt{ir.py}, 412 lines), the one-activation semantics
 (\texttt{sem.py}, 1266 lines), and the disjunction of the two solvers'
 soundness; for chains (Section 6) additionally the 50-line chain
-checker. The search code is not in it.
+checker, and for networks the elaboration, alignment and split code
+(\texttt{net.py}, 490 lines). The search code is not in it.
 
 \textbf{Validating the semantics.} The checker is only as good as
 \texttt{sem.py}. The same code runs with a concrete back end (Python
@@ -550,6 +698,28 @@ first round decides; on the corpora of Section 7 it decided no
 additional pair (Section 7.3), and it is described here for
 completeness.
 
+\textbf{Third round (version 2).} If the second round fails as well, the
+prover runs once more with the second-round settings and a third
+candidate family: arithmetic relations between leaves that have at least
+one free bit of their own (a leaf that is entirely a copy of other bits
+is excluded). The values of the sampled states themselves are kept for
+this purpose (a reservoir of 2048 states, plus the initial state and
+every successor of a counterexample-to-induction, which are always
+kept). From them the prover collects, among at most 64 leaves (those
+with the most distinct values), every pair whose difference or sum is
+constant modulo 2\^{}W, with \emph{W} the larger width; among at most 40
+leaves, every triple with \emph{x} + \emph{y} − \emph{z} or \emph{x} −
+\emph{y} − \emph{z} constant, found by hashing the vectors of changes
+relative to the first sample; and, for pairs of similar width with at
+least four distinct values each, the ordering and the tightest sampled
+bound of \emph{x} − \emph{y}, computed one bit wider so that it cannot
+wrap. At most 600 candidates per round are kept, equalities first. They
+enter the same refinement loop as all other candidates; a candidate
+refuted three times is no longer proposed, so a bound that keeps
+widening is eventually dropped. A certificate that uses one is written
+in format \texttt{viaproc-cert/2}. As with the second round, a pair
+decided by an earlier round never reaches the third.
+
 \textbf{Finding differences.} Before proving, a bounded random search
 with pre-loaded input queues looks for a difference cheaply. If no
 certificate is found, long random runs (256, 2048 and 16384 activations)
@@ -626,9 +796,9 @@ official optimizer; no IR was edited by hand.
   convert and optimize successfully.
 \item
   \emph{proc}: most of those packages contain several procs wired
-  together, which is outside the scope of the tool (Section 8). Each
-  leaf proc was extracted into a package of its own and given to
-  \texttt{opt\_main} again: 406 pairs.
+  together, which was outside the scope of version 1 (version 2 handles
+  them as proc networks, Section 7.7). Each leaf proc was extracted into
+  a package of its own and given to \texttt{opt\_main} again: 406 pairs.
 \item
   \emph{variant}: the unoptimized IR of the 56 single-proc packages and
   the 406 leaf procs (462 files) was optimized under eight further flag
@@ -643,8 +813,9 @@ official optimizer; no IR was edited by hand.
 
 \textbf{Machine and budgets.} One laptop (Intel Core Ultra 7 256V, 8
 cores) running Ubuntu 24.04 under WSL2 with 7.7 GB of memory and 2 GB of
-swap. A proof attempt gets 300 s; the second round of Section 5, when it
-runs, gets another 300 s; a single solver query is cut off after 30 s
+swap (the version-2 runs of Section 7.7 also used a server, described
+there). A proof attempt gets 300 s; the second round of Section 5, when
+it runs, gets another 300 s; a single solver query is cut off after 30 s
 (120 s for the final property query, and at least 60 s in the BMC). The
 official bounded check is run on every in-scope pair with
 \texttt{-\/-activation\_count} 1, 2, 4, \ldots, 64 and 60 s per call,
@@ -685,9 +856,9 @@ JSON values). The log of this run is in the archived artifact
 once the runs were finished, every certificate behind an
 \texttt{EQUIVALENT} verdict of Section 7.3 (1758 certificates, 1544 for
 the \texttt{ignore} mode and 214 for the \texttt{strict} mode) was
-validated again with the checker of the final build: all 1758 are
-accepted by both solvers. The comparison with the official interpreter
-of Section 7.2 was likewise made with the final build.
+validated again with the checker of the final version-1 build: all 1758
+are accepted by both solvers. The comparison with the official
+interpreter of Section 7.2 was likewise made with the final build.
 
 \hypertarget{the-semantics-against-the-official-interpreter}{%
 \subsubsection{7.2 The semantics against the official
@@ -745,6 +916,38 @@ first activation (38 instances of \texttt{AxiCsrAccessor}, 3 of
 example); the test says nothing about them. The 8 out-of-scope files
 belong to procs that declare channels or instantiate other procs; the IR
 reader rejects them and the pairs are counted as out of scope below.
+
+\emph{What the test does not cover.} It compares sent values only, not
+whether each input was consumed, although the notion of equivalence
+includes consumption. It runs the concrete back end; the solver back end
+that the prover and the checker use is not run against the interpreter.
+It runs ten activations, so states reached only after many activations
+are not compared. Of the operations the semantics implements, ten never
+occur in the corpora (\texttt{smul}, \texttt{sdiv}, \texttt{smod},
+\texttt{xor\_reduce}, \texttt{gate}, \texttt{array\_concat},
+\texttt{array\_slice}, \texttt{map}, \texttt{cover},
+\texttt{min\_delay}), and no \texttt{umul} in them is wider than 64
+bits. Of the 1544 pairs proved equivalent in Section 7.3, 47 have at
+least one file for which no output was compared (19 with both files not
+compared, 11 with both sending nothing in the compared runs, 17 with one
+side in one of these cases). To narrow the first two gaps we added an
+edge-case test (\texttt{scripts/sem\_edge\_test.py}, run by
+\texttt{scripts/regress.sh}): a proc written for the purpose
+(\texttt{bench/sem/edge.x}) that divides by zero, shifts by at least the
+width, reads and writes arrays out of range, and uses signed
+multiplication, division and remainder, dynamic bit slices,
+\texttt{bit\_slice\_update}, \texttt{xor\_reduce}, \texttt{decode},
+\texttt{encode}, \texttt{array\_slice}, \texttt{array\_concat} and
+\texttt{map}, and sends every result. Its unoptimized and optimized IR
+were run for 225 activations covering all pairs of 15 boundary inputs;
+the 675 output values of each file agree with \texttt{eval\_proc\_main}.
+On 625 states and inputs per file, with commutative operands in natural
+and in canonical order, the solver back end evaluated on constants gives
+the same sends, receives, assertion results and next state as the
+concrete back end. \texttt{gate}, \texttt{cover} and \texttt{min\_delay}
+are not reachable from DSLX and are not covered; neither are the
+whole-array terms of Section 4 nor uninterpreted multiplication, which
+is an abstraction rather than a semantics.
 
 The 1161 unoptimized files of the variant corpus are byte-identical to
 unoptimized files of the first two corpora and were tested again with
@@ -923,6 +1126,16 @@ of the 577 errors are
 the official check cannot translate procs that contain \texttt{trace}
 operations. The remaining 9 are internal errors raised at
 \texttt{xls/ir/proc\_testutils.cc:520}. It reports no pair as different.
+Only the Z3 backend of the bounded check was used; its Bitwuzla backend
+was not tried.
+
+The two tools did not get the same budget. Over the 1619 pairs the
+official check used 68335 s in total, at most 7 × 60 s per pair and
+stopping at the first timeout; ViaProc used 76860 s, with 300 s for each
+proof round, and the undecided pairs took 728--923 s each. The
+comparison is therefore not a race at equal cost: it shows that the
+bounded check, given 60 s per depth, completes 64 activations on 164
+pairs, while the unbounded proofs cover 1544.
 
 Table 7 lists the verdicts on the variant corpus by optimizer setting
 (\texttt{o1}, \texttt{o2}: \texttt{-\/-opt\_level}; \texttt{ctx}:
@@ -1033,15 +1246,17 @@ contradictions & 0 & 0 \\
 
 \emph{Differences.} Every \texttt{DIFFERENT} verdict comes with input
 queues, and these were replayed on \texttt{eval\_proc\_main}. The replay
-shows the difference for all but 8 mutants. In those 8, an assertion
-fails in both files before the differing output and the interpreter
-stops; the verdict is correct for the \texttt{ignore} notion, which
-disregards assertions, but the interpreter cannot confirm it, and we do
-not count it as confirmed. We ran these 8 again in \texttt{assume} mode,
-which compares only activations in which the assertions hold: 3 are then
-\texttt{EQUIVALENT} with a certificate (the mutant differs only on
-inputs that violate an assertion), 4 are \texttt{DIFFERENT} with a new
-counterexample that the interpreter confirms, and 1 is \texttt{UNKNOWN}.
+shows the difference for all but 8 mutants. In those 8, the
+counterexample violates an assertion of the \emph{original} design in
+the same or an earlier activation than the difference, so the
+interpreter aborts on both files; the verdict is correct for the
+\texttt{ignore} notion, which disregards assertions, but the interpreter
+cannot confirm it, and we do not count it as confirmed. We ran these 8
+again in \texttt{assume} mode, which compares only activations in which
+the assertions hold: 3 are then \texttt{EQUIVALENT} with a certificate
+(the mutant differs only on inputs that violate an assertion), 4 are
+\texttt{DIFFERENT} with a new counterexample that the interpreter
+confirms, and 1 is \texttt{UNKNOWN}.
 
 \emph{Depth.} Three mutants of two delay-line procs pass the bounded
 check at every depth up to 64; ViaProc finds their first difference at
@@ -1197,8 +1412,397 @@ not match the two files of the step, the fourth because the steps are no
 longer contiguous, and the fifth because the certificate fails its
 check. The test is \texttt{scripts/tamper\_chain.py}.
 
+\hypertarget{version-2-arithmetic-relations-and-proc-networks}{%
+\subsubsection{7.7 Version 2: arithmetic relations and proc
+networks}\label{version-2-arithmetic-relations-and-proc-networks}}
+
+The runs of this section used the per-round budgets of Section 7.1 (300
+s for each proof round, the same solver timeouts), the same XLS and
+solver versions, and the corpora of Section 7.1 unchanged. They were
+made on two machines. The laptop of Section 7.1 ran Table 11 with its
+mutants and bounded checks, Table 12, the differential test of the
+split-out procs in \emph{(a)}, the default-mode verdicts on the network
+mutants in \emph{(c)} and, for Table 10, every record of the package and
+proc corpora and one of the 60 variant pairs. A server (a virtual
+machine with 22 cores of an AMD EPYC 7643, 117 GB of memory and no swap,
+Ubuntu 24.04), to which the tool binaries and the Python environment
+with both solvers were copied from the laptop, ran the other 59 variant
+pairs of Table 10, the \texttt{opt\_main} test of \emph{(a)}, every
+\texttt{eval\_proc\_main} run of \emph{(b)} and \emph{(c)}, the
+\texttt{strict} verdicts of \emph{(c)}, the renaming check, the final
+run of the regression script and the reprove sample, and the
+re-validation of the version-1 certificates. A verdict that depends on a
+time limit need not be the same on both machines. Several of the laptop
+runs ran next to unrelated work, and the server hosts other services, so
+the times are again upper bounds.
+
+\textbf{Earlier verdicts are unchanged.} The third round runs only after
+the second round has failed, and the network path only for packages that
+version 1 rejected as out of scope; a pair that version 1 decided takes
+exactly the same code path as before. As a check, the regression script
+and the reprove sample of Section 7.1 (40 package pairs and 60 proc
+pairs) were run again. With the final code, on the server, the script
+passes 28 of its 29 items and lists the remaining one as a known case,
+described below; its two differential tests compare the same numbers of
+files as Table 2 and find no mismatch; and all 100 certificates of the
+sample, found again on the server, are identical to the archived ones
+(40 of 40 and 60 of 60). The sample contains only pairs proved within 3
+s and compares certificates; it does not run the checker. The checker
+changed as well (621 lines against 580), so all 1758 archived
+certificates of Section 7.1 were validated again with the version-2
+checker, on the server with a limit of 300 s per obligation and solver,
+60 s for correspondence points (\texttt{scripts/recheck\_certs.py}; 18
+processes in parallel, the slowest certificate took 211 s): every one of
+them is again accepted by both solvers. One of the five regression
+proofs needs a remark. The script re-checks certificates with a limit of
+120 s per obligation and solver, not the 300 s of the evaluation, and in
+an earlier run of the script on the laptop Z3 did not answer one
+obligation of \texttt{ws\_pe\_fwd} within that limit (Bitwuzla answered
+\texttt{unsat}), so that this re-check confirmed the certificate with
+one solver only. In the final run on the server the same thing happened:
+Z3 did not answer that obligation within 120 s, Bitwuzla answered
+\texttt{unsat}, and the script lists the proof as a known case, not as a
+pass.
+
+\textbf{The third round on the earlier \texttt{UNKNOWN} records.} Table
+10 runs the third round, with a fresh 300 s budget, on every record that
+version 1 left \texttt{UNKNOWN}: the optimizer pairs of Table 3 and
+Table 5 (both assertion modes) and the undecided mutants of Section 7.5.
+Table 10 reports the third round run on its own. For the 84 mutants
+whose earlier rounds ended without a time limit, those rounds are
+seeded, so the third round's answer is the answer of the full version-2
+pipeline. For the other 90 records (the 86 optimizer-pair records and 4
+mutants) the earlier rounds ended in a time limit in the version-1 runs;
+they were not repeated, and their archived \texttt{UNKNOWN} is combined
+with the result of the third round.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.6747}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1084}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1084}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.1084}}@{}}
+\caption{The third round on the records that version 1 left
+\texttt{UNKNOWN}.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+package
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+proc
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+variant
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+package
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+proc
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+variant
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+optimizer-pair records (pair and mode), \texttt{UNKNOWN} in version 1 &
+4 & 22 & 60 \\
+now EQUIVALENT & 0 & 0 & 0 \\
+still UNKNOWN & 4 & 22 & 60 \\
+time of the third round: median (s) & 301.77 & 301.10 & 301.30 \\
+maximum (s) & 321.68 & 305.46 & 309.00 \\
+mutants, \texttt{UNKNOWN} in version 1 & 8 & 80 & -- \\
+now EQUIVALENT & 0 & 0 & -- \\
+still UNKNOWN & 8 & 80 & -- \\
+time of the third round: median (s) & 9.71 & 6.75 & -- \\
+maximum (s) & 310.12 & 306.19 & -- \\
+\end{longtable}
+
+The first row counts records, not pairs: 3 package pairs (one of them
+also in \texttt{strict} mode), 12 proc pairs (ten of them also in
+\texttt{strict} mode) and 60 variant pairs (default mode only). In the
+variant column one run was made on the laptop and 59 on the server; all
+end at the time limit, so its times reflect the budget.
+
+The third round decides none of the 174 records: all of them stay
+\texttt{UNKNOWN}, and no run ended in an error. The 86 optimizer-pair
+records (the 75 pairs of Table 3 and the 11 of Table 5, all from the
+four designs of Table 4) run out of the 300 s budget while candidates
+are still being eliminated, and so do 4 of the mutants. For the other 84
+mutants the round ends as version 1 did, with an inductive relation that
+does not imply equal observations. The records of the package and proc
+corpora and one of the 60 variant pairs were run on the laptop, the
+other 59 variant pairs on the server; all 60 variant runs end in the
+time limit. On these corpora the third round therefore adds no verdict.
+For the 86 optimizer-pair records this says little about arithmetic
+relations: the round repeats the search of the second round with more
+candidates, and none of these runs gets past the elimination of
+candidates (their records show one refinement round and no
+counterexample processed), so the obstacle is the same solver cost as in
+version 1, and the runs do not show whether a longer budget would change
+that. Only the 84 mutants whose runs finish exercise the new relations.
+
+\textbf{A benchmark of state re-encodings.} The corpora of Section 7.1
+contain optimizer pairs, and the optimizer rarely changes how a quantity
+is encoded across state elements. To exercise the third round on the
+kind of change it is meant for, we wrote six small DSLX designs in two
+versions each (\texttt{bench/arith/}): a counter stored with a constant
+offset, an accumulator with a bias, an up-counter against a down-counter
+of the same period, an outstanding-request count against separate issued
+and retired counters, a time stamp against an age, and read and write
+pointers against a read index and an occupancy count. Both versions are
+converted with \texttt{ir\_converter\_main} and optimized with
+\texttt{opt\_main}, and the two optimized IR files are compared
+(\texttt{scripts/build\_arith.sh}). The two versions of each design have
+no bit-level correspondence between their state elements that implies
+the outputs; the relation that does is arithmetic.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1915}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0957}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0957}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1170}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1383}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.1170}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0957}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0745}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 16\tabcolsep) * \real{0.0745}}@{}}
+\caption{State re-encodings: version 1 (third round off) against version
+2.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+design
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+state elements
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+state bits
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+version 1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+version 2
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+range + linear constraints
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+third round (s)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+check (s)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+total (s)
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+design
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+state elements
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+state bits
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+version 1
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+version 2
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+range + linear constraints
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+third round (s)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+check (s)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+total (s)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+age\_tracker & 2 / 1 & 64 / 32 & UNKNOWN & EQUIVALENT & 2 & 5.24 & 0.06
+& 15.99 \\
+bias\_accum & 1 / 1 & 32 / 32 & UNKNOWN & EQUIVALENT & 1 & 0.55 & 0.12 &
+9.72 \\
+credit\_counter & 1 / 2 & 16 / 32 & UNKNOWN & EQUIVALENT & 2 & 1.29 &
+0.01 & 13.53 \\
+down\_counter & 1 / 1 & 4 / 4 & UNKNOWN & EQUIVALENT & 3 & 0.16 & 0.06 &
+7.98 \\
+offset\_counter & 1 / 1 & 8 / 8 & UNKNOWN & EQUIVALENT & 1 & 0.32 & 0.02
+& 9.17 \\
+skew\_pointers & 3 / 2 & 14 / 9 & UNKNOWN & EQUIVALENT & 5 & 0.81 & 0.12
+& 20.38 \\
+\end{longtable}
+
+All six are proved in version 2 with certificates accepted by both
+solvers; version 1 leaves all six \texttt{UNKNOWN}. (``Version 1'' in
+Table 11 is the version-2 code with the third round switched off, not
+the released version-1 code.) The six designs were written for this
+feature, so they show what the new relations can express, not how often
+they are needed. On the records of Table 10 they decide nothing. No
+certificate of Table 12 uses a linear relation. The official bounded
+check reports no difference on any of the six; it completes 64
+activations on three of them, and on the other three its last completed
+depth is 8, 16 and 16 activations. Of 29 mutants of the optimized side,
+7 are rejected by the official bounded check, which reports an error on
+them at depth 1 (all seven replace an operator), 21 are reported
+\texttt{DIFFERENT} (all confirmed by \texttt{eval\_proc\_main}) and one,
+of \texttt{credit\_counter}, is proved \texttt{EQUIVALENT}: it changes a
+zero constant that forms the upper 15 bits of the increments of both
+counters, so every activation adds the same extra amount to both, and
+only their difference is used. The official check finds no difference up
+to its last completed depth, 8 activations.
+
+\textbf{Proc networks.} Table 12 gives the verdicts on the 79 pairs that
+Table 3 lists as out of scope: 76 packages of the package corpus whose
+top proc declares channels or instantiates other procs, and the three
+variants of a single proc that sends to and receives from its own
+channel. They were run through the same pipeline as every other pair, in
+the default mode only (assertions ignored); the official bounded check
+was not run on them.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\caption{Proc networks: the pairs that version 1 left out of
+scope.}\tabularnewline
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+package
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+variant
+\end{minipage} \\
+\midrule\noalign{}
+\endfirsthead
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+package
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+variant
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+out of scope in version 1 & 76 & 3 \\
+EQUIVALENT, every proc pair checked by both solvers & 25 & 0 \\
+UNKNOWN: some operations of a proc are not ordered & 48 & 3 \\
+UNKNOWN: several operations on one channel, ordered differently & 3 &
+0 \\
+in the 25 proved packages: proc instances & 94 & -- \\
+internal channels & 54 & -- \\
+proc pairs, counted per package (distinct by content) & 72 (63) & -- \\
+time to a verdict, EQUIVALENT: median (s) & 0.88 & -- \\
+maximum (s) & 427.86 & -- \\
+\end{longtable}
+
+25 of the 79 are proved. They are the simpler ones: 22 of the 25 have at
+most five instances, and 15 have no internal channel (the top only wraps
+other procs); the largest are three systolic matrix multipliers with 8,
+11 and 18 instances, which also take the longest, almost all of it on
+two variants of one floating-point cell. The other 54, among them the
+complete zstd decoder and \texttt{aes\_gcm}, are \texttt{UNKNOWN}, all
+of them because of the rule on the order of channel operations in
+Section 4: some proc performs two channel operations that neither tokens
+nor data put in an order (51), or has several operations on one channel
+that do not stand in one relation to the others (3). The rule is a
+sufficient condition; it does not say that these networks differ.
+\texttt{viaproc\ check-net} accepts all 25 network certificates.
+
+The network path has three checks against the official tools. \emph{(a)}
+Each split-out proc must be valid XLS IR: from all network packages of
+the two corpora 896 split-out procs were written, and \texttt{opt\_main}
+and our parser accept all of them
+(\texttt{scripts/net\_extract\_check.py}). On the 72 proved pairs (144
+files) the differential test of Section 7.2, with three input sets of
+ten activations per file, compared 429 of 432 input sets and found no
+mismatch; the other three stop in the first activation. 70 of the 144
+files, both sides of 35 pairs, send nothing on any channel in these
+runs, so for them the test compares no value.
+
+\emph{(b)} On the 25 proved packages \texttt{eval\_proc\_main} ran both
+complete networks on 20 random input sets of up to 64 activations each,
+and the sequences on the output channels of the top were compared. No
+difference was found on any of the 25. Of the 500 input sets, 495 have
+at least one activation that both sides complete (in the other five, all
+of \texttt{RunLengthDecoder32}, both sides fail an assertion in the
+first activation), 460 run all 64 activations on both sides, and the
+41754 values compared on the output channels are identical. The 40 sets
+that stop early are all 20 of \texttt{reorder\_queue\_32\_16} and all 20
+of \texttt{RunLengthDecoder32}: both sides stop at an assertion, in
+every set at the same activation. With the assertions removed these two
+packages complete all 40 sets, and their 1411 output values are again
+identical. Three of the 25 (\texttt{first\_level\_proc},
+\texttt{send\_if\_recv\_if-\/-main} and \texttt{proc\_iota-\/-main})
+send nothing on an output channel of the top, so for them this
+comparison is empty. These runs support the compositional argument of
+Section 4 less than the count of 25 suggests: 15 of the packages have no
+internal channel, 3 send nothing, no run deadlocked, and in 20 of the 50
+files the network given to the interpreter was rewritten by our own
+script in a way that the interpreter cannot cross-check (see below).
+
+\emph{(c)} Up to five mutants were made of the optimized network of each
+package. 23 of the 25 packages offer a place to change, the other two
+(\texttt{first\_level\_proc} and \texttt{RamPassthroughInst}) offer
+none; this gives 100 mutants, of which \texttt{opt\_main} rejects 12. Of
+the 88 valid ones, 80 are \texttt{UNKNOWN}; the interpreter, run on up
+to four input sets per undecided mutant (it stops at the first
+difference), shows a difference for 63 of these and none for the other
+17 (6 of the 17 send no value on an output channel in these runs).
+\texttt{UNKNOWN} is the only negative answer the network path has, so
+these are not detections. The other 8 are proved \texttt{EQUIVALENT}.
+For these the interpreter adds no independent evidence, because by data
+dependence the changed value reaches no \texttt{send} and no
+\texttt{receive}: in 7 of them it reaches only an \texttt{assert}, in 1
+only a \texttt{trace}, both of which the default mode ignores. In all 80
+undecided mutants it does reach a \texttt{send} or a \texttt{receive}.
+The runs on the 8, with 20 input sets each: no difference on any. On
+four of them (one mutant of each of the three matrix multipliers and one
+of \texttt{WindowBuffer64}) all 20 sets run 64 activations on both
+sides, with 13640 identical output values. On the other four (two
+mutants of \texttt{reorder\_queue\_32\_16} and two of
+\texttt{RunLengthDecoder32}) every one of the 80 sets stops at an
+assertion on both sides, in 59 of them at different activations: the
+change shows in the assertions, as the data dependence says. In 56 of
+the 80 sets at least one side stops in the first activation and nothing
+is compared; the other 24 agree over the activations that both sides
+complete (71 values). With the assertions removed, all 80 sets run 64
+activations on both sides and the 2835 output values are identical.
+Under \texttt{strict}, which compares assertions: ViaProc again answers
+\texttt{EQUIVALENT} for the first four and answers \texttt{UNKNOWN} for
+the four whose assertions fire at different activations. The mutation
+operators change one node or one initial value inside a proc; none
+changes the wiring, the instantiation order or the order of channel
+operations. The mutants therefore test the per-proc proofs on split-out
+procs once more, not the network-level checks, which are exercised only
+by the three hand-written pairs of \texttt{bench/net/} and the tampering
+tests.
+
+Two points about how \emph{(b)} and \emph{(c)} were run. First,
+\texttt{eval\_proc\_main} aborts while printing the final states if some
+proc of the package does not have exactly one instance. The networks
+were therefore rewritten to contain one copy of the proc per instance
+and no unused proc, with new proc names and node numbers and nothing
+else changed. 30 of the 50 files have exactly one instance of every proc
+and can also be run unchanged; on these the outputs before and after the
+rewriting were compared on two input sets (of 3 and 20 activations):
+they are identical for all 30. That checks the renaming only: in the
+other 20 files the rewriting also copies a proc (12 files) or only drops
+unused ones (8 files), and there the official interpreter has no output
+of the original file to compare with. Second, a side can stop before 64
+activations. The two sides are then compared over the activations that
+both complete, except that it counts as a difference if one side
+deadlocks and the other gets further, and an input set on which either
+side times out or crashes counts as not compared. If an assertion
+stopped a side, both networks are run once more with their assertions
+removed, which is what the default mode is about; a difference in either
+run counts. In the runs reported here no input set timed out or crashed
+and no side deadlocked; every early stop is an assertion (40 sets in
+\emph{(b)}; in \emph{(c)}, the 80 sets just described and 12 sets of
+five undecided mutants).
+
 \hypertarget{summary-of-what-is-and-is-not-shown}{%
-\subsubsection{7.7 Summary of what is and is not
+\subsubsection{7.8 Summary of what is and is not
 shown}\label{summary-of-what-is-and-is-not-shown}}
 
 \begin{itemize}
@@ -1212,10 +1816,15 @@ shown}\label{summary-of-what-is-and-is-not-shown}}
   both sides stop); no \texttt{EQUIVALENT} verdict on any mutant for
   which the official bounded check reports a difference (it gives an
   answer for 15 of the 44 mutants that ViaProc calls equivalent); for
-  400 designs, a second proof as a chain of per-pass certificates.
+  400 designs, a second proof as a chain of per-pass certificates. In
+  version 2: 25 of the 79 pairs that were out of scope, with network
+  certificates, and six hand-written state re-encodings (written by us
+  for this feature; they show what the relations can express, not how
+  often they are needed).
 \item
-  Not shown: anything about the 79 out-of-scope pairs; the 75 undecided
-  pairs of four designs; the 88 undecided mutants; the semantics on the
+  Not shown: anything about 54 of the 79 network pairs; the 75 pairs of
+  four designs and the 88 mutants that version 1 left undecided (the
+  third round of version 2 decides none of them); the semantics on the
   43 IR files for which every random input set fails an assertion in the
   first activation. No optimizer bug was found, so the evaluation
   demonstrates the method on correct optimizations and on injected
@@ -1232,15 +1841,27 @@ shown}\label{summary-of-what-is-and-is-not-shown}}
   that differ only in \emph{when} they block are outside the notion of
   equivalence used here (and by the official tool).
 \item
-  One proc per IR file. Packages with several procs are handled by
-  extracting each leaf proc into its own package and re-running the
-  official optimizer on it; procs that declare channels or instantiate
-  other procs are out of scope.
+  Proc networks (version 2) are proved instance by instance and only
+  when the optimizer kept the network: same instances, same channel
+  wiring, same channel declarations. A proc that is correct only for the
+  inputs its neighbors actually produce is not proved (no
+  assume-guarantee reasoning), and the verdict on a network is never
+  \texttt{DIFFERENT}. The channel operations of every proc must be
+  totally ordered by token and data dependence, in the same order on
+  both sides, and the instances must be instantiated in the same order;
+  54 of the 79 networks of Section 7.7 fail this test and stay
+  undecided. The argument relies on both sides being scheduled by the
+  same rule, as \texttt{eval\_proc\_main} does; it is an informal
+  argument (Section 4) and has not been mechanized. Old-style packages
+  with global channels are out of scope.
 \item
   The relation language is bit-level equalities, complements, constants,
-  per-leaf ranges and equalities conditional on one leaf. Invariants
-  that need arithmetic between leaves (e.g.~\texttt{a\ =\ b\ +\ 1}) are
-  not expressible; such pairs end as \texttt{UNKNOWN}.
+  per-leaf ranges, equalities conditional on one leaf, and (version 2)
+  linear relations: equalities with coefficients ±1 over two or three
+  leaves, orderings and difference bounds between two. Products,
+  residues modulo a non-power of two, relations that hold only in some
+  phases and relations involving elements of arrays kept whole are not
+  expressible; such pairs end as \texttt{UNKNOWN}.
 \item
   Internal correspondence points pair nodes with identical sampled
   values only. When the optimizer duplicates an operator and selects
@@ -1392,20 +2013,70 @@ and compares them with the bundled ones. The per-pass chains of Section
 regenerated with \texttt{viaproc\ steps} and re-checked with
 \texttt{viaproc\ check-steps}.
 
+{\sloppy
+Version 2 adds \texttt{viaproc/net.py}, the \texttt{check-net} command
+and the scripts behind Section 7.7: \texttt{scripts/build\_arith.sh}
+(the re-encoding benchmark from \texttt{bench/arith/}),
+\texttt{scripts/third\_round.py} (the third round on every earlier
+\texttt{UNKNOWN} record), \texttt{scripts/net\_mutants.py} (broken
+networks against \texttt{eval\_proc\_main}; with \texttt{-\/-originals},
+the proved packages themselves; with \texttt{-\/-strict-eq}, the
+\texttt{strict} verdict on the mutants proved equivalent),
+\texttt{scripts/net\_extract\_check.py} (split-out procs against
+\texttt{opt\_main}), \texttt{scripts/tamper\_v2.py} (tampering tests for
+\texttt{lin} certificates, network certificates and the three networks
+of \texttt{bench/net/}), \texttt{scripts/net\_flat\_check.py} (the check
+that the renaming done for these runs does not change outputs) and
+\texttt{scripts/v2\_tables.py}, which produces Tables 10, 11 and 12 and
+the counts of the mutant and interpreter runs of Section 7.7 from the
+run records. In addition to the version-1 regression,
+\texttt{scripts/regress.sh} runs the semantics edge-case test, the
+re-encoding benchmark, the five tampering tests and one network proof
+with its check; it names every item and exits with an error if one fails
+(the one-solver re-check of \texttt{ws\_pe\_fwd} described in Section
+7.7 is listed as a known case and is not counted as a failure).
+\texttt{scripts/repro\_bundle.sh} and \texttt{scripts/pack.py} cover the
+version-1 results only: they do not pack or re-check the records and
+certificates of Section 7.7.
+
+\textbf{Changes from version 1.} New in version 2 are Section 7.7, the
+paragraphs on linear constraints and on proc networks in Section 4, the
+paragraph on the third round in Section 5, the paragraph on the order of
+channel operations within an activation in Section 3, and the
+corresponding parts of the abstract and of Sections 1, 8 and 10. The
+text of version 1 was also revised in places where it said more than the
+runs show: the abstract now says that equivalence is proved when a
+certificate is found and that the undecided pairs do not rule out an
+optimizer bug; three of the points listed in Section 1 (what a wrong
+guess can lead to, what a certificate contains, how the semantics is
+tested) are stated more precisely; Section 7.2 has a new paragraph on
+what the differential test does not cover, and an edge-case test;
+Section 7.4 compares the budgets of the two tools; Section 7.5 gives a
+corrected account of the 8 mutants whose counterexample the interpreter
+does not confirm. The checker grew from 580 to 621 lines for the linear
+constraints. No number of Sections 7.2 to 7.6 that comes from a
+version-1 run was changed.
+\par}
+
 \hypertarget{data-availability}{%
 \subsection{Data availability}\label{data-availability}}
 
 The artifact is available at \url{https://github.com/Eginn-33/viaproc}
 and archived at Zenodo under DOI
 \href{https://doi.org/10.5281/zenodo.25241598}{10.5281/zenodo.25241598}.
+The archived bundle is that of version 1. The tables generated from the
+version-2 run records are in the repository
+(\texttt{paper/v2-tables.md}); the run records themselves, the 25
+network certificates and the six \texttt{lin} certificates behind
+Section 7.7 are not part of that bundle and can be regenerated with the
+commands listed in the README.
 
 \hypertarget{ai-usage-declaration}{%
 \subsection{AI usage declaration}\label{ai-usage-declaration}}
 
 Generative AI tools were used under the author's direction for method
 design, implementation, experiments, manuscript drafting, literature
-search and review: Claude Code (Anthropic; models Mythos 5.2, Haiku 5.5 and
-Opus 5.5) and DeepSeek Harness (model glm-5.4). The author defined the
+search and review: Claude Code (Anthropic; models Mythos 5.2, Haiku 5.5, Opus 5.5 and Opus 5.6) and DeepSeek Harness (model glm-5.4). The author defined the
 research problem and all requirements, decided the scope and evaluation
 design at every stage, reviewed every output before release, and takes
 full responsibility for the content.

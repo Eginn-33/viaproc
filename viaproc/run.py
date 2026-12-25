@@ -12,7 +12,7 @@ from . import check as check_mod
 from . import ir
 from .bmc import BmcOptions
 from .model import check_interfaces
-from .prove import ProveOptions, prove, prove_second
+from .prove import ProveOptions, prove, prove_second, prove_third
 from .values import to_xls_text
 
 
@@ -36,6 +36,8 @@ class Options:
     side_candidates: bool = True
     lemmas: str = "on"        # 中间对应点：on 一开始就用；auto 求解器吃力时才用；off 不用
     second_round: bool = True  # 第一轮没证出来、也没找到差异时，再用第二轮的设置证一次
+    third_round: bool = True   # 第二轮也没证出来时，再加上"状态之间的算术关系"证一次（见 prove.prove_third）
+    net_stop_at_first: bool = True   # 多 proc 的包：有一对单 proc 证不出来就不再证剩下的（结论已经是 UNKNOWN）
 
 
 def analyze(a_path: str, b_path: str, opt: Options) -> Dict[str, Any]:
@@ -46,7 +48,16 @@ def analyze(a_path: str, b_path: str, opt: Options) -> Dict[str, Any]:
     try:
         _analyze(a_path, b_path, opt, out)
     except ir.Unsupported as e:
-        out.update(verdict="UNSUPPORTED", reason=str(e))
+        from . import net
+        ta, tb = Path(a_path).read_text(), Path(b_path).read_text()
+        if net.is_network(ta) and net.is_network(tb):
+            try:
+                _analyze_net(ta, tb, opt, out)
+            except Exception as e2:  # noqa
+                out.update(verdict="ERROR", reason=f"{type(e2).__name__}: {e2}",
+                           traceback=traceback.format_exc().strip().splitlines()[-6:])
+        else:
+            out.update(verdict="UNSUPPORTED", reason=str(e))
     except ir.ParseError as e:
         out.update(verdict="ERROR", reason=f"解析失败: {e}")
     except Exception as e:  # noqa
@@ -98,10 +109,12 @@ def _analyze(a_path, b_path, opt: Options, out):
         return _confirm(pa, pb, a_path, b_path, cex, opt, out)
 
     # 2. 无界证明（第一轮；第二轮放在后面第 5 步，先把便宜的找差异手段用完）
-    def run_prove(lemmas: str, second: bool = False):
+    def run_prove(lemmas: str, second: bool = False, third: bool = False):
         po = ProveOptions(mode=opt.mode, obs_recv=opt.obs_recv, budget=opt.prove_budget,
                           query_timeout=opt.query_timeout, seed=opt.seed,
                           side_candidates=opt.side_candidates, lemmas=lemmas, second_round=False)
+        if third:
+            return prove_third(pa, pb, po)
         return prove_second(pa, pb, po) if second else prove(pa, pb, po)
 
     def accept(pr, tag: str = "") -> None:
@@ -208,6 +221,78 @@ def _analyze(a_path, b_path, opt: Options, out):
             return
         out["second_round"]["reason"] = pr2.reason
         out["prove2_stats"] = pr2.stats
-        out.update(verdict="UNKNOWN", reason=f"{pr.reason}；第二轮：{pr2.reason}")
+        reason = f"{pr.reason}；第二轮：{pr2.reason}"
+        # 6. 第三轮：再加上状态之间的算术关系（见 prove.prove_third）。前两轮能定的题走不到这里。
+        if opt.third_round:
+            t = time.time()
+            pr3 = run_prove(opt.lemmas, third=True)
+            out["times"]["prove3"] = round(time.time() - t, 3)
+            out["third_round"] = {"verdict": pr3.verdict}
+            if pr3.verdict == "EQUIVALENT":
+                out["first_prove_stats"] = out["prove_stats"]
+                out["prove_stats"] = pr3.stats
+                accept(pr3, "3")
+                if out.get("verdict") == "EQUIVALENT":
+                    return
+                out["reason"] = f"{reason}；第三轮：{out.get('reason')}"
+                return
+            out["third_round"]["reason"] = pr3.reason
+            out["prove3_stats"] = pr3.stats
+            reason = f"{reason}；第三轮：{pr3.reason}"
+        out.update(verdict="UNKNOWN", reason=reason)
         return
     out.update(verdict="UNKNOWN", reason=pr.reason)
+
+
+def _analyze_net(ta: str, tb: str, opt: Options, out: Dict[str, Any]):
+    """多 proc 的包（见 net.py）：展开、两边对齐、拆成一对对单 proc，每一对走完整的单 proc 流程。
+    每一对都判等价、证书两个求解器都确认、不会多次收发也证明了，整个网络才判等价，并写出网络证书。
+    有一对证不出来或判不同，整个网络就是 UNKNOWN：单独一对不同不说明网络对外一定不同
+    （别的实例可能从不给它那样的输入），这里不下"不同"的结论。"""
+    import tempfile
+    from . import net
+    if not opt.obs_recv:
+        out.update(verdict="UNSUPPORTED", reason="多 proc 的包必须比较「收没收走」，不能用 --no-recv")
+        return
+    try:
+        pairs, info = net.align(ta, tb)
+    except net.NetError as e:
+        out.update(verdict="UNKNOWN", reason=f"两边的 proc 网络对不上：{e}", network={"aligned": False})
+        return
+    subs, certs, bad = [], [], []
+    # 先证大的：网络里只要有一对证不出来整个就是 UNKNOWN，大的最可能证不出来，碰到就不再往下证
+    order = sorted(range(len(pairs)), key=lambda k: -(len(pairs[k].a_text) + len(pairs[k].b_text)))
+    skipped = 0
+    with tempfile.TemporaryDirectory(prefix="viaproc-net-") as tmp:
+        for k in order:
+            pr = pairs[k]
+            if bad and opt.net_stop_at_first:
+                skipped += 1
+                continue
+            d = Path(tmp) / f"p{k}"
+            d.mkdir()
+            (d / "a.ir").write_text(pr.a_text)
+            (d / "b.ir").write_text(pr.b_text)
+            r = analyze(str(d / "a.ir"), str(d / "b.ir"), opt)
+            sub = {"proc_a": pr.proc_a, "proc_b": pr.proc_b, "instances": ["/".join(x) for x in pr.paths],
+                   "verdict": r["verdict"], "reason": r.get("reason"), "check_level": r.get("check_level"),
+                   "conflict_free": r.get("conflict_free"), "times": r.get("times"),
+                   "cert_format": (r.get("cert") or {}).get("format"),
+                   "size": r.get("size")}
+            subs.append(sub)
+            if (r["verdict"] == "EQUIVALENT" and r.get("check_level") == "all"
+                    and r.get("conflict_free") is True):
+                certs.append((k, r["cert"]))
+            else:
+                bad.append(f"{pr.proc_a}（{len(pr.paths)} 个实例）: {r['verdict']} {r.get('reason') or ''}".strip())
+    out["network"] = dict(info, aligned=True, pairs=subs, not_attempted=skipped)
+    if bad:
+        out.update(verdict="UNKNOWN", reason="有实例 proc 没证出来（单独一对不同不说明网络对外不同）："
+                   + "；".join(bad[:3]) + (f"；之后的 {skipped} 对没再证" if skipped else ""))
+        return
+    names = [f"certs/p{k}.json" for k in range(len(pairs))]
+    out["net_cert"] = net.net_record(ta, tb, pairs, opt.mode, names)
+    out["net_pair_certs"] = {names[k]: c for k, c in certs}
+    out["verdict"] = "EQUIVALENT"
+    out["conflict_free"] = True
+    out["check_level"] = "all"

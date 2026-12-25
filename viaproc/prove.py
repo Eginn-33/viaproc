@@ -6,7 +6,8 @@
 证书的样子（见 docs/证书格式.md）：
   map  —— 把两边每个状态叶子写成"基底叶子"的拼接：常数段、某个叶子的一段位、或其取反。
           没列出的叶子就是它自己。记这个映射为 f。
-  side —— 额外的单叶子约束：取值集合 in、无符号上界 ule。记为 Q。
+  side —— 额外的约束：取值集合 in、无符号上界 ule、按阶段相等 ceq，
+          以及（第三轮才用）状态之间的算术关系 lin：Σ 系数·叶子 落在一个模 2^W 的区间里。记为 Q。
   不变量是：  联合状态 s 满足  f(s) = s  且  Q(s)。
 
 关系是这样猜的：随机模拟两边，按位记录每个状态位在所有样本里的取值序列；
@@ -30,6 +31,7 @@ from .sem import SArr, index_width
 from .sim import JointSim, compare_activation
 
 CERT_FORMAT = "viaproc-cert/1"
+CERT_FORMAT_LIN = "viaproc-cert/2"    # 证书里用到 lin 约束时用这个格式号（老的复查器会拒绝，不会误收）
 
 
 @dataclass
@@ -62,6 +64,12 @@ class ProveOptions:
     side_candidates: bool = True
     max_strikes: int = 3
     in_set_max: int = 8
+    arith: bool = False            # 第三轮用：多猜状态之间的算术关系（线性等式、差的区间、大小顺序，见 derive_lin）
+    arith_rows: int = 2048         # 为猜算术关系留多少个样本状态（反例的后继状态另外全留）
+    arith_pool: int = 64           # 参与两两配对的叶子最多几个
+    arith_triple_pool: int = 40    # 参与三个一组配对的叶子最多几个
+    arith_max_width: int = 64      # 位宽超过这个的叶子不参与
+    arith_max: int = 600           # 一轮最多出几条算术关系候选
 
 
 @dataclass
@@ -82,11 +90,35 @@ class Samples:
         self.vals: List[Optional[set]] = [set() for _ in widths]
         self.maxv = [0] * len(widths)
         self.in_set_max = in_set_max
+        self.rows: Optional[List[List[int]]] = None   # 第三轮才留：样本状态本身（见 enable_rows）
+        self.pinned: List[List[int]] = []
 
-    def add(self, batch: List[List[int]]):
+    def enable_rows(self, cap: int, seed: int):
+        """开始保留样本状态本身（猜算术关系要看具体取值，按位的序列不够）。
+        普通样本最多留 cap 个（蓄水池抽样），钉住的样本（初始状态、反例的后继状态）全留。"""
+        self.rows = []
+        self.row_cap = cap
+        self.row_seen = 0
+        self.row_rng = random.Random(seed ^ 0x5A17)
+
+    def row_list(self) -> List[List[int]]:
+        return self.pinned + (self.rows or [])
+
+    def add(self, batch: List[List[int]], pin: int = 0):
+        """pin: batch 的前 pin 个是要钉住的样本（只在保留样本状态时有意义）。"""
         k = len(batch)
         if not k:
             return
+        if self.rows is not None:
+            self.pinned.extend(batch[:pin])
+            for r in batch[pin:]:
+                self.row_seen += 1
+                if len(self.rows) < self.row_cap:
+                    self.rows.append(r)
+                else:
+                    j = self.row_rng.randrange(self.row_seen)
+                    if j < self.row_cap:
+                        self.rows[j] = r
         for li, w in enumerate(self.widths):
             col = [s[li] for s in batch]
             m = max(col)
@@ -321,8 +353,38 @@ def apply_conc(pieces: List[tuple], vals: List[int]) -> int:
     return r
 
 
+def lin_sym(arg: tuple, vals: List[Any], widths: List[int]):
+    """lin 约束 ((系数, 叶子)...), W, lo, span 的式子：(Σ 系数·zext_W(叶子) - lo) mod 2^W ≤ span（无符号）。"""
+    terms, W, lo, span = arg
+    M = (1 << W) - 1
+    acc = None
+    for c, li in terms:
+        t = vals[li]
+        if widths[li] < W:
+            t = z3.ZeroExt(W - widths[li], t)
+        c &= M
+        if c == M:
+            t = -t
+        elif c != 1:
+            t = z3.BitVecVal(c, W) * t
+        acc = t if acc is None else acc + t
+    if span == 0:
+        return acc == z3.BitVecVal(lo, W)
+    if lo:
+        acc = acc - z3.BitVecVal(lo, W)
+    return z3.ULE(acc, z3.BitVecVal(span, W))
+
+
+def lin_conc(arg: tuple, vals: List[int]) -> bool:
+    terms, W, lo, span = arg
+    M = (1 << W) - 1
+    return ((sum(c * vals[li] for c, li in terms) - lo) & M) <= span
+
+
 def side_sym(q: tuple, vals: List[Any], widths: List[int]):
     kind, li, arg = q
+    if kind == "lin":
+        return lin_sym(arg, vals, widths)
     if kind == "in":
         return or_([vals[li] == z3.BitVecVal(v, widths[li]) for v in arg])
     if kind == "ceq":
@@ -333,6 +395,8 @@ def side_sym(q: tuple, vals: List[Any], widths: List[int]):
 
 def side_conc(q: tuple, vals: List[int]) -> bool:
     kind, li, arg = q
+    if kind == "lin":
+        return lin_conc(arg, vals)
     if kind == "ceq":
         vs, x, y = arg
         return vals[li] not in vs or vals[x] == vals[y]
@@ -394,6 +458,131 @@ def derive_ceq(S: "Samples", maps: List[List[tuple]], na: int, skip, opt: "Prove
                     best = (key, g, good)
             if best is not None:
                 out.append(("ceq", best[1], (best[2], x, y)))
+    return out
+
+
+def derive_lin(S: "Samples", maps: List[List[tuple]], skip, lin_strikes: Dict[tuple, int],
+               opt: "ProveOptions") -> List[tuple]:
+    """算术关系的候选（第三轮用）。只在自己至少有一段基底位的叶子之间找（整个是别的叶子的拷贝的不要；
+    按位关系已经把相等、取反、常数位吃掉了，剩下的叶子之间再看整体的算术关系）：
+
+      1. 两个叶子的差或和是常数（模 2^W，W 取两者位宽的大者）：x - y = c、x + y = c；
+      2. 三个叶子：x + y - z = c、x - y - z = c（读写指针和计数之类）；
+      3. 两个叶子的大小顺序 x ≥ y，以及差落在样本里见过的最小区间 lo ≤ x - y ≤ hi
+         （在 W+1 位上算，不会绕回）。
+
+    每条写成 ("lin", -1, (((系数, 叶子), ...), W, lo, span))，含义是
+    (Σ 系数·zext_W(叶子) - lo) mod 2^W ≤ span（无符号）。猜得对不对照样由求解器查；
+    同一种关系被反例打掉 max_strikes 次以后不再出。
+    """
+    rows = S.row_list() if S.rows is not None else []
+    if len(rows) < 2:
+        return []
+    widths = S.widths
+    cand = []
+    for li, w in enumerate(widths):
+        # 叶子自己至少有一段位是基底（整个叶子只是别的叶子的拷贝、或者全是常数的不要）
+        if li in skip or w < 2 or w > opt.arith_max_width or not any(p[0] == "v" and p[1] == li for p in maps[li]):
+            continue
+        nd = len({r[li] for r in rows})
+        if nd >= 3:
+            cand.append((-nd, li))
+    cand.sort()
+    pool = sorted(li for _, li in cand[:opt.arith_pool])
+    if len(pool) < 2:
+        return []
+    cols = {li: [r[li] for r in rows] for li in pool}
+    ndist = {li: -nd for nd, li in cand}
+    eqs, triples, bands, ords = [], [], [], []
+
+    def ok(key) -> bool:
+        return lin_strikes.get(key, 0) < opt.max_strikes
+
+    eq_pairs = set()
+    for i, x in enumerate(pool):
+        cx = cols[x]
+        for y in pool[i + 1:]:
+            cy = cols[y]
+            W = max(widths[x], widths[y])
+            M = (1 << W) - 1
+            d0 = (cx[0] - cy[0]) & M
+            if all(((a - b) & M) == d0 for a, b in zip(cx, cy)):
+                key = (((1, x), (-1, y)), W, "eq")
+                if ok(key):
+                    eqs.append((key, d0, 0))
+                eq_pairs.add((x, y))
+                continue
+            s0 = (cx[0] + cy[0]) & M
+            if all(((a + b) & M) == s0 for a, b in zip(cx, cy)):
+                key = (((1, x), (1, y)), W, "eq")
+                if ok(key):
+                    eqs.append((key, s0, 0))
+                eq_pairs.add((x, y))
+                continue
+            if abs(widths[x] - widths[y]) > 1 or min(ndist[x], ndist[y]) < 4:
+                continue
+            diffs = [a - b for a, b in zip(cx, cy)]
+            mn, mx = min(diffs), max(diffs)
+            if mn < 0 < mx:
+                continue
+            hi_, lo_ = (x, y) if mn >= 0 else (y, x)
+            if mn < 0:
+                mn, mx = -mx, -mn
+            W1 = W + 1
+            terms = ((1, hi_), (-1, lo_))
+            key = (terms, W1, "ord")
+            if ok(key):
+                ords.append((key, 0, M))
+            if mx < M and (mn > 0 or mx - mn < M):
+                key = (terms, W1, "band")
+                if ok(key):
+                    bands.append((key, mn, mx - mn))
+
+    # 三个一组：按"相对第一个样本的变化量"建索引，配对查找
+    tpool = pool[:opt.arith_triple_pool] if len(pool) > opt.arith_triple_pool else pool
+    if len(tpool) >= 3:
+        k = min(len(rows), 64)
+        for W in sorted({widths[li] for li in tpool}):
+            M = (1 << W) - 1
+            mem = [li for li in tpool if widths[li] <= W]
+            if len(mem) < 3:
+                continue
+            vec = {li: tuple((cols[li][j] - cols[li][0]) & M for j in range(k)) for li in mem}
+            zero = tuple([0] * k)
+            by_vec: Dict[tuple, List[int]] = {}
+            for li in mem:
+                if vec[li] != zero:
+                    by_vec.setdefault(vec[li], []).append(li)
+            for i, x in enumerate(mem):
+                for y in mem[i + 1:]:
+                    if max(widths[x], widths[y]) != W and all(widths[z] < W for z in mem):
+                        continue
+                    if (x, y) in eq_pairs:
+                        continue
+                    vx, vy = vec[x], vec[y]
+                    for sy in (1, -1):
+                        tgt = tuple((a + sy * b) & M for a, b in zip(vx, vy))
+                        if tgt == zero:
+                            continue
+                        for z in by_vec.get(tgt, ()):
+                            if z == x or z == y or max(widths[x], widths[y], widths[z]) != W:
+                                continue
+                            cz = cols[z]
+                            cx, cy = cols[x], cols[y]
+                            c0 = (cx[0] + sy * cy[0] - cz[0]) & M
+                            if all(((a + sy * b - c) & M) == c0 for a, b, c in zip(cx, cy, cz)):
+                                terms = tuple(sorted(((1, x), (sy, y), (-1, z)), key=lambda t: t[1]))
+                                key = (terms, W, "eq")
+                                if ok(key):
+                                    triples.append((key, c0, 0))
+    out, seen = [], set()
+    for key, lo, span in eqs + triples + bands + ords:
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(("lin", -1, (key[0], key[1], lo, span)))
+        if len(out) >= opt.arith_max:
+            break
     return out
 
 
@@ -463,6 +652,9 @@ def derive_side(S: Samples, maps: List[List[tuple]], strikes: List[int], opt: Pr
 
 
 def _side_json(J: Joint, q: tuple) -> list:
+    if q[0] == "lin":
+        terms, W, lo, span = q[2]
+        return ["lin", [[c, leaf_ref(J, li)] for c, li in terms], W, lo, span]
     if q[0] == "in":
         return ["in", leaf_ref(J, q[1]), list(q[2])]
     if q[0] == "ceq":
@@ -491,7 +683,7 @@ def build_cert(J: Joint, maps, side, widths, conflict_free, opt: ProveOptions, l
         cmap.append({"leaf": leaf_ref(J, li), "width": w, "pieces": ps})
     cside = [_side_json(J, q) for q in side]
     cert = {
-        "format": CERT_FORMAT,
+        "format": CERT_FORMAT_LIN if any(q[0] == "lin" for q in side) else CERT_FORMAT,
         "a": {"sha256": J.pkg["A"].sha256, "proc": J.pkg["A"].proc.name},
         "b": {"sha256": J.pkg["B"].sha256, "proc": J.pkg["B"].proc.name},
         "mode": opt.mode,
@@ -571,6 +763,16 @@ def prove_second(pa: ir.Package, pb: ir.Package, opt: ProveOptions) -> ProveResu
         r.stats["total_s"] = round(time.time() - t0, 2)
         if r.verdict == "UNKNOWN":
             r.reason = f"未解释函数写法：{first['reason']}；精确写法：{r.reason}"
+    return r
+
+
+def prove_third(pa: ir.Package, pb: ir.Package, opt: ProveOptions) -> ProveResult:
+    """第三轮：第二轮的全部设置，再加上"状态之间的算术关系"这类候选（见 derive_lin）。
+    只在前两轮都证不出来、也没找到差异时才用，所以前两轮能定的题结果和以前完全一样。
+    用到算术关系的证书格式号是 viaproc-cert/2。"""
+    from dataclasses import replace
+    r = prove_second(pa, pb, replace(opt, arith=True))
+    r.stats["arith"] = True
     return r
 
 
@@ -660,8 +862,11 @@ def _prove_once(pa: ir.Package, pb: ir.Package, opt: ProveOptions) -> ProveResul
     pool: List[List[int]] = []          # 留一些见过的状态，给"中间对应点"取样用
     sim_deadline = t0 + opt.budget * 0.2
     last_sig, stable, runs = None, 0, 0
+    if opt.arith:
+        S.enable_rows(opt.arith_rows, opt.seed)
+    lin_strikes: Dict[tuple, int] = {}
     js.reset()
-    S.add([js.leaves()])                # 第一个样本必须是初始状态（取反关系以它为基准）
+    S.add([js.leaves()], pin=1)         # 第一个样本必须是初始状态（取反关系以它为基准）
     while runs < opt.sim_max_runs:
         batch: List[List[int]] = []
         for _ in range(max(1, opt.runs // 3)):
@@ -777,6 +982,8 @@ def _prove_once(pa: ir.Package, pb: ir.Package, opt: ProveOptions) -> ProveResul
         side = derive_side(S, maps, strikes, opt, fam_leaves)
         if opt.extended:
             side += derive_ceq(S, maps, na, fam_leaves, opt)
+        if opt.arith:
+            side += derive_lin(S, maps, fam_leaves, lin_strikes, opt)
         te = time.time()
         if use_arr:
             s_terms = [None if li in whole_at else apply_sym(maps[li], u, widths) for li in range(len(widths))]
@@ -865,8 +1072,14 @@ def _prove_once(pa: ir.Package, pb: ir.Package, opt: ProveOptions) -> ProveResul
                     bad = (post[f["start"]:f["start"] + f["cnt"]] != post[g["start"]:g["start"] + g["cnt"]])
                 else:
                     bad = not side_conc(side[key[1]], post)
-                    if bad and side[key[1]][0] != "ceq":     # ceq 被打掉后会自己缩小，不用记次数
-                        strikes[side[key[1]][1]] += 1
+                    q = side[key[1]]
+                    if bad and q[0] == "lin":
+                        terms, W = q[2][0], q[2][1]
+                        tag = "eq" if q[2][3] == 0 else ("ord" if q[2][2] == 0 and q[2][3] == (1 << (W - 1)) - 1 else "band")
+                        lk = (terms, W, tag)
+                        lin_strikes[lk] = lin_strikes.get(lk, 0) + 1
+                    elif bad and q[0] != "ceq":     # ceq 被打掉后会自己缩小，不用记次数
+                        strikes[q[1]] += 1
                 if not bad:
                     keep.append((key, t))
             if len(keep) == len(remaining):
@@ -886,7 +1099,7 @@ def _prove_once(pa: ir.Package, pb: ir.Package, opt: ProveOptions) -> ProveResul
             for post in new_samples:
                 js.set_leaves(post)
                 js.run(rng, opt.burst, opt.mode, opt.obs_recv, extra, record_first=False)
-            S.add(extra)
+            S.add(extra, pin=len(new_samples))
             if eng is not None:
                 eng.refresh()
             continue

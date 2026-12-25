@@ -5,6 +5,7 @@
   python -m viaproc replay A.ir B.ir out/cex.json
   python -m viaproc steps  A.ir -o out/          （逐优化步验证）
   python -m viaproc check-steps out/
+  python -m viaproc check-net A.ir B.ir out/      （多 proc 的包：复查网络证书）
   python -m viaproc hunt   corpus/ -o results/
 """
 from __future__ import annotations
@@ -28,7 +29,8 @@ def _opts(a) -> Options:
     return Options(mode=a.mode, obs_recv=not a.no_recv, prove_budget=a.budget, query_timeout=a.query_timeout,
                    bmc_depth=a.bmc_depth, bmc_budget=a.bmc_budget, do_check=not a.no_check,
                    check_timeout=a.check_timeout, official_replay=not a.no_official, seed=a.seed,
-                   lemmas=a.lemmas, second_round=not a.no_second_round)
+                   lemmas=a.lemmas, second_round=not a.no_second_round,
+                   third_round=not a.no_second_round and not a.no_third_round)
 
 
 def _add_common(p):
@@ -47,22 +49,33 @@ def _add_common(p):
                    help="中间对应点：on 一开始就用（默认）；auto 求解器吃力时才用；off 不用")
     p.add_argument("--no-second-round", action="store_true",
                    help="第一轮没证出来、也没找到差异时，不再用第二轮的设置重证（默认会再证一次，另给 --budget 这么多时间）")
+    p.add_argument("--no-third-round", action="store_true",
+                   help="第二轮也没证出来时，不再加上状态之间的算术关系重证（默认会再证一次，另给 --budget 这么多时间）")
 
 
 def _save(out_dir: Path, res: dict):
     out_dir.mkdir(parents=True, exist_ok=True)
-    slim = {k: v for k, v in res.items() if k not in ("cert", "cex")}
+    slim = {k: v for k, v in res.items() if k not in ("cert", "cex", "net_cert", "net_pair_certs")}
     (out_dir / "result.json").write_text(json.dumps(slim, indent=1, ensure_ascii=False))
     if res.get("cert"):
         (out_dir / "cert.json").write_text(json.dumps(res["cert"], indent=1))
     if res.get("cex"):
         (out_dir / "cex.json").write_text(json.dumps(res["cex"], indent=1, ensure_ascii=False))
+    if res.get("net_cert"):
+        (out_dir / "net.json").write_text(json.dumps(res["net_cert"], indent=1))
+        for name, cert in res["net_pair_certs"].items():
+            (out_dir / name).parent.mkdir(parents=True, exist_ok=True)
+            (out_dir / name).write_text(json.dumps(cert, indent=1))
 
 
 def _describe(res: dict) -> str:
     v = res["verdict"]
     lines = [v]
-    if v == "EQUIVALENT":
+    if v == "EQUIVALENT" and res.get("network"):
+        nw = res["network"]
+        lines.append(f"  proc 网络: {nw['instances']} 个实例、{nw['internal_channels']} 条内部通道，"
+                     f"拆成 {len(nw['pairs'])} 对单 proc，每一对都判等价、证书两个求解器都确认（网络证书 net.json）")
+    elif v == "EQUIVALENT":
         ck = res.get("check")
         if ck:
             ob = ck["obligations"]
@@ -106,12 +119,33 @@ def cmd_prove(a) -> int:
     return {"EQUIVALENT": 0, "DIFFERENT": 1, "UNKNOWN": 2}.get(res["verdict"], 3)
 
 
+def _cert_scope(cert: dict, solvers) -> str:
+    return (f"mode={cert.get('mode')} obs_recv={str(bool(cert.get('obs_recv', True))).lower()} "
+            f"solvers={','.join(solvers)}")
+
+
+def _scope_problem(a, cert: dict) -> str:
+    """--expect-mode / --require-recv：证书证明的等价不是调用方要的那种时，说明原因。"""
+    if getattr(a, "expect_mode", None) and cert.get("mode") != a.expect_mode:
+        return f"证书的 mode 是 {cert.get('mode')}，要求的是 {a.expect_mode}"
+    if getattr(a, "require_recv", False) and not cert.get("obs_recv", True):
+        return "证书没有比较「收没收走」（obs_recv=false），要求比较"
+    return ""
+
+
 def cmd_check(a) -> int:
+    """退出码：0 = 要求的每个求解器都确认、conflict_free 为真、且用了 z3 和 bitwuzla 两个；
+    1 = 被拒或没确认；2 = 只被一个求解器确认（另一个超时），或者只用了一个求解器；
+    3 = 主要几条都确认了，但"同一通道一次激活不会多次收发"没证出来。"""
     ta, tb = Path(a.a).read_text(), Path(a.b).read_text()
     cert = json.loads(Path(a.cert).read_text())
+    solvers = tuple(a.solvers.split(","))
+    bad = _scope_problem(a, cert)
+    if bad:
+        print(f"REJECTED\n  {bad}")
+        return 1
     try:
-        ck = check_mod.check_certificate(ta, tb, cert, solvers=tuple(a.solvers.split(",")),
-                                         timeout_s=a.timeout, dump_dir=a.dump_smt)
+        ck = check_mod.check_certificate(ta, tb, cert, solvers=solvers, timeout_s=a.timeout, dump_dir=a.dump_smt)
     except check_mod.CertError as e:
         print(f"REJECTED\n  证书不合法: {e}")
         return 1
@@ -123,15 +157,51 @@ def cmd_check(a) -> int:
               f"没确认 {lm['none']}，被否决 {lm['sat']}  z3_s={lm['z3_s']} bitwuzla_s={lm['bitwuzla_s']}")
         for name, rec in lm["not_all"].items():
             print(f"  {name} " + "  ".join(f"{k}={v}" for k, v in rec.items()))
-    tail = "" if ck["conflict_free"] else "（但'不会多次收发'那条没过，结论只在该前提下成立）"
-    if ck["ok"]:
-        print("CERTIFIED" + tail)
-        return 0
-    if ck["ok_any"]:
-        print("CERTIFIED-BY-ONE（每条至少一个求解器确认，另一个超时）" + tail)
-        return 0
-    print("REJECTED" if ck["refuted"] else "NOT CONFIRMED（求解器超时）")
-    return 1
+    scope = f"{_cert_scope(cert, solvers)} conflict_free={str(ck['conflict_free']).lower()}"
+    if not ck["ok_any"]:
+        print(("REJECTED" if ck["refuted"] else "NOT CONFIRMED（求解器超时）") + f"  {scope}")
+        return 1
+    if not ck["ok"]:
+        print(f"CERTIFIED-BY-ONE（每条至少一个求解器确认，另一个超时）  {scope}")
+        return 2
+    if ck["conflict_free"] is not True:
+        print(f"CERTIFIED（但'不会多次收发'那条没证出来，结论只在该前提下成立）  {scope}")
+        return 3
+    print(f"CERTIFIED  {scope}")
+    return 0 if {"z3", "bitwuzla"} <= set(solvers) else 2
+
+
+def cmd_check_net(a) -> int:
+    from . import net
+    ta, tb = Path(a.a).read_text(), Path(a.b).read_text()
+    d = Path(a.dir)
+    rec = json.loads((d / "net.json").read_text())
+
+    def load(rel: str) -> dict:
+        p = (d / rel).resolve()
+        if d.resolve() not in p.parents:
+            raise net.NetError(f"证书路径跑出了目录: {rel}")
+        return json.loads(p.read_text())
+    solvers = tuple(a.solvers.split(","))
+    if a.expect_mode and rec.get("mode") != a.expect_mode:
+        print(f"REJECTED\n  网络证书的 mode 是 {rec.get('mode')}，要求的是 {a.expect_mode}")
+        return 1
+    try:
+        res = net.check_net(ta, tb, rec, load, solvers=solvers, timeout_s=a.timeout)
+    except net.NetError as e:
+        print(f"REJECTED\n  网络证书不合法: {e}")
+        return 1
+    info = res["info"]
+    print(f"  网络: {info['instances']} 个实例、{info['internal_channels']} 条内部通道、{info['pairs']} 对单 proc"
+          "（两边通道操作的先后已核对相同）")
+    for r in res["pairs"]:
+        print(f"  {r['status']:14s} {r['proc_a']}（{len(r['instances'])} 个实例） {r.get('why', '')}")
+    scope = f"mode={rec.get('mode')} obs_recv=true solvers={','.join(solvers)} conflict_free=true"
+    if not res["ok"]:
+        print("REJECTED")
+        return 1
+    print(f"CERTIFIED  {scope}")
+    return 0 if {"z3", "bitwuzla"} <= set(solvers) else 2
 
 
 def cmd_replay(a) -> int:
@@ -237,7 +307,7 @@ def _log_paths(out: Path, stem: str, shard: str):
 
 
 def _slim(res: dict) -> dict:
-    r = {k: v for k, v in res.items() if k not in ("cert", "cex", "traceback")}
+    r = {k: v for k, v in res.items() if k not in ("cert", "cex", "traceback", "net_cert", "net_pair_certs")}
     if res.get("cert"):
         r["cert_size"] = {"map": len(res["cert"]["map"]), "side": len(res["cert"]["side"]),
                           "lemmas": len(res["cert"].get("lemmas", []))}
@@ -355,7 +425,20 @@ def main(argv=None) -> int:
     p.add_argument("--solvers", default="z3,bitwuzla")
     p.add_argument("--timeout", type=float, default=300.0)
     p.add_argument("--dump-smt", help="把每条待查的式子另存成 SMT-LIB 文件，方便换别的求解器再查")
+    p.add_argument("--expect-mode", choices=["ignore", "assume", "strict"],
+                   help="要求证书证明的是这种断言口径下的等价，不是就拒收")
+    p.add_argument("--require-recv", action="store_true", help="要求证书比较了「收没收走」（obs_recv=true），不是就拒收")
     p.set_defaults(fn=cmd_check)
+
+    p = sub.add_parser("check-net", help="独立复查多 proc 包的网络证书（prove 输出目录里的 net.json 和 certs/）")
+    p.add_argument("a")
+    p.add_argument("b")
+    p.add_argument("dir")
+    p.add_argument("--solvers", default="z3,bitwuzla")
+    p.add_argument("--timeout", type=float, default=300.0)
+    p.add_argument("--expect-mode", choices=["ignore", "assume", "strict"],
+                   help="要求网络证书证明的是这种断言口径下的等价，不是就拒收")
+    p.set_defaults(fn=cmd_check_net)
 
     p = sub.add_parser("replay", help="重放反例")
     p.add_argument("a")

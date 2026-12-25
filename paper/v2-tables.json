@@ -1,0 +1,1296 @@
+{
+ "third": {
+  "pairs/package": {
+   "records": 4,
+   "equivalent": 0,
+   "checked_by_both": 0,
+   "with_lin": 0,
+   "unknown": 4,
+   "error": 0,
+   "time_med": 301.77,
+   "time_max": 321.68
+  },
+  "pairs/proc": {
+   "records": 22,
+   "equivalent": 0,
+   "checked_by_both": 0,
+   "with_lin": 0,
+   "unknown": 22,
+   "error": 0,
+   "time_med": 301.1,
+   "time_max": 305.46
+  },
+  "pairs/variant": {
+   "records": 60,
+   "equivalent": 0,
+   "checked_by_both": 0,
+   "with_lin": 0,
+   "unknown": 60,
+   "error": 0,
+   "time_med": 301.3,
+   "time_max": 309.0
+  },
+  "mutants/package": {
+   "records": 8,
+   "equivalent": 0,
+   "checked_by_both": 0,
+   "with_lin": 0,
+   "unknown": 8,
+   "error": 0,
+   "time_med": 9.71,
+   "time_max": 310.12
+  },
+  "mutants/proc": {
+   "records": 80,
+   "equivalent": 0,
+   "checked_by_both": 0,
+   "with_lin": 0,
+   "unknown": 80,
+   "error": 0,
+   "time_med": 6.75,
+   "time_max": 306.19
+  },
+  "mutants/variant": {
+   "records": 0,
+   "equivalent": 0,
+   "checked_by_both": 0,
+   "with_lin": 0,
+   "unknown": 0,
+   "error": 0,
+   "time_med": "–",
+   "time_max": "–"
+  }
+ },
+ "third_reasons": {
+  "精确写法：剔除阶段求解器超时或总时间用完": 90,
+  "找到的不变量推不出观测相等": 20,
+  "未解释函数写法：找到的不变量推不出观测相等": 64
+ },
+ "arith": {
+  "age_tracker": {
+   "leaves": "2 → 1",
+   "bits": "64 → 32",
+   "v1": "UNKNOWN",
+   "v2": "EQUIVALENT (both)",
+   "side": 2,
+   "prove3_s": 5.237,
+   "check_s": 0.062,
+   "total_s": 15.991
+  },
+  "bias_accum": {
+   "leaves": "1 → 1",
+   "bits": "32 → 32",
+   "v1": "UNKNOWN",
+   "v2": "EQUIVALENT (both)",
+   "side": 1,
+   "prove3_s": 0.553,
+   "check_s": 0.124,
+   "total_s": 9.716
+  },
+  "credit_counter": {
+   "leaves": "1 → 2",
+   "bits": "16 → 32",
+   "v1": "UNKNOWN",
+   "v2": "EQUIVALENT (both)",
+   "side": 2,
+   "prove3_s": 1.287,
+   "check_s": 0.011,
+   "total_s": 13.533
+  },
+  "down_counter": {
+   "leaves": "1 → 1",
+   "bits": "4 → 4",
+   "v1": "UNKNOWN",
+   "v2": "EQUIVALENT (both)",
+   "side": 3,
+   "prove3_s": 0.161,
+   "check_s": 0.061,
+   "total_s": 7.979
+  },
+  "offset_counter": {
+   "leaves": "1 → 1",
+   "bits": "8 → 8",
+   "v1": "UNKNOWN",
+   "v2": "EQUIVALENT (both)",
+   "side": 1,
+   "prove3_s": 0.316,
+   "check_s": 0.016,
+   "total_s": 9.171
+  },
+  "skew_pointers": {
+   "leaves": "3 → 2",
+   "bits": "14 → 9",
+   "v1": "UNKNOWN",
+   "v2": "EQUIVALENT (both)",
+   "side": 5,
+   "prove3_s": 0.814,
+   "check_s": 0.123,
+   "total_s": 20.378
+  }
+ },
+ "arith_mutants": {
+  "DIFFERENT": 21,
+  "INVALID_MUTANT": 7,
+  "EQUIVALENT": 1,
+  "equivalent_but_official_different": 0
+ },
+ "net": {
+  "package": {
+   "pairs": 76,
+   "equivalent": 25,
+   "equivalent_not_by_both": 0,
+   "unknown": 51,
+   "unknown_unordered": 48,
+   "unknown_same_channel": 3,
+   "unknown_other": 0,
+   "other_verdicts": 0,
+   "instances": 94,
+   "internal_channels": 54,
+   "proc_pairs": 72,
+   "proc_pairs_by_content": 63,
+   "lin_pairs": 0,
+   "time_med": 0.88,
+   "time_max": 427.86
+  },
+  "variant": {
+   "pairs": 3,
+   "equivalent": 0,
+   "equivalent_not_by_both": 0,
+   "unknown": 3,
+   "unknown_unordered": 3,
+   "unknown_same_channel": 0,
+   "unknown_other": 0,
+   "other_verdicts": 0,
+   "instances": 0,
+   "internal_channels": 0,
+   "proc_pairs": 0,
+   "proc_pairs_by_content": 0,
+   "lin_pairs": 0,
+   "time_med": "–",
+   "time_max": "–"
+  }
+ },
+ "net_mutants": {
+  "mutants": 100,
+  "invalid": 12,
+  "valid": 88,
+  "packages_with_mutants": 23,
+  "verdicts": {
+   "UNKNOWN": 80,
+   "EQUIVALENT": 8
+  },
+  "equivalent": {
+   "records": 8,
+   "official_different": 0,
+   "official_same": 8,
+   "official_not_compared": 0,
+   "same_but_no_output_values": 0,
+   "official_run": {
+    "records": 8,
+    "records_with_values": 7,
+    "different": 0,
+    "sets_in_records_with_values": 104,
+    "sets": 104,
+    "full": 80,
+    "values": 13711,
+    "empty": 56,
+    "errors": 0,
+    "internal_leftovers_differ": 0,
+    "stops": {
+     "assert/assert": 80
+    }
+   },
+   "official_noassert": {
+    "records": 4,
+    "records_with_values": 4,
+    "different": 0,
+    "sets_in_records_with_values": 80,
+    "sets": 80,
+    "full": 80,
+    "values": 2835,
+    "empty": 0,
+    "errors": 0,
+    "internal_leftovers_differ": 0,
+    "stops": {}
+   },
+   "reaches_send_or_receive": 0,
+   "reaches_only": {
+    "assert": 7,
+    "trace": 1
+   },
+   "strict_verdicts": {
+    "UNKNOWN": 4,
+    "EQUIVALENT": 4
+   }
+  },
+  "unknown": {
+   "records": 80,
+   "official_different": 63,
+   "official_same": 17,
+   "official_not_compared": 0,
+   "same_but_no_output_values": 6,
+   "official_run": {
+    "records": 80,
+    "records_with_values": 74,
+    "different": 63,
+    "sets_in_records_with_values": 110,
+    "sets": 134,
+    "full": 122,
+    "values": 8117,
+    "empty": 0,
+    "errors": 0,
+    "internal_leftovers_differ": 0,
+    "stops": {
+     "assert/assert": 12
+    }
+   },
+   "official_noassert": {
+    "records": 5,
+    "records_with_values": 5,
+    "different": 3,
+    "sets_in_records_with_values": 11,
+    "sets": 11,
+    "full": 11,
+    "values": 424,
+    "empty": 0,
+    "errors": 0,
+    "internal_leftovers_differ": 0,
+    "stops": {}
+   },
+   "reaches_send_or_receive": 80,
+   "reaches_only": {}
+  }
+ },
+ "net_mutants_equivalent": [
+  {
+   "tag": "examples.reorder_queue.reorder_queue--reorder_queue_32_16",
+   "mutant": 2,
+   "desc": "uge.594: uge 的两个操作数对调",
+   "reach": [
+    "assert"
+   ],
+   "official_diff": false,
+   "official_run": {
+    "diff": false,
+    "note": "第 0 组输入停下: Error: ABORTED: Assertion failure via assert! @ xls/examples/reorder_queue/reorder_queue.x:128:20-128:86",
+    "sets": 4,
+    "full": 0,
+    "ticks": [
+     2,
+     1,
+     1,
+     1
+    ],
+    "values": 5,
+    "empty": 16,
+    "errors": 0,
+    "left_same": true,
+    "stops": [
+     [
+      0,
+      9,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      1,
+      4,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      2,
+      8,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      3,
+      4,
+      "assert",
+      2,
+      "assert"
+     ],
+     [
+      4,
+      6,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      5,
+      4,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      6,
+      2,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      7,
+      4,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      8,
+      3,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      9,
+      4,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      10,
+      6,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      11,
+      6,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      12,
+      10,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      13,
+      2,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      14,
+      4,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      15,
+      6,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      16,
+      5,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      17,
+      3,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      18,
+      11,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      19,
+      4,
+      "assert",
+      0,
+      "assert"
+     ]
+    ]
+   },
+   "official_noassert": {
+    "diff": false,
+    "note": "",
+    "sets": 20,
+    "full": 20,
+    "ticks": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "values": 139,
+    "empty": 0,
+    "errors": 0,
+    "left_same": true,
+    "stops": []
+   },
+   "strict_verdict": "UNKNOWN",
+   "strict_reason": "有实例 proc 没证出来（单独一对不同不说明网络对外不同）：__reorder_queue__reorder_queue__16_uN__dim_32_4_32_uN__dim_4_next（1 个实例）: DIFFERENT；之后的 1 对没再证"
+  },
+  {
+   "tag": "examples.reorder_queue.reorder_queue--reorder_queue_32_16",
+   "mutant": 4,
+   "desc": "第 5 个状态初值 0 -> 1",
+   "reach": [
+    "assert"
+   ],
+   "official_diff": false,
+   "official_run": {
+    "diff": false,
+    "note": "第 0 组输入停下: Error: ABORTED: Assertion failure via assert! @ xls/examples/reorder_queue/reorder_queue.x:128:20-128:86",
+    "sets": 7,
+    "full": 0,
+    "ticks": [
+     1,
+     1,
+     1,
+     1,
+     2,
+     1,
+     1
+    ],
+    "values": 8,
+    "empty": 13,
+    "errors": 0,
+    "left_same": true,
+    "stops": [
+     [
+      0,
+      7,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      1,
+      4,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      2,
+      6,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      3,
+      7,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      4,
+      5,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      5,
+      5,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      6,
+      6,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      7,
+      6,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      8,
+      3,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      9,
+      9,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      10,
+      4,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      11,
+      7,
+      "assert",
+      2,
+      "assert"
+     ],
+     [
+      12,
+      4,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      13,
+      4,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      14,
+      4,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      15,
+      4,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      16,
+      4,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      17,
+      5,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      18,
+      7,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      19,
+      1,
+      "assert",
+      0,
+      "assert"
+     ]
+    ]
+   },
+   "official_noassert": {
+    "diff": false,
+    "note": "",
+    "sets": 20,
+    "full": 20,
+    "ticks": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "values": 136,
+    "empty": 0,
+    "errors": 0,
+    "left_same": true,
+    "stops": []
+   },
+   "strict_verdict": "UNKNOWN",
+   "strict_reason": "有实例 proc 没证出来（单独一对不同不说明网络对外不同）：__reorder_queue__reorder_queue__16_uN__dim_32_4_32_uN__dim_4_next（1 个实例）: DIFFERENT；之后的 1 对没再证"
+  },
+  {
+   "tag": "modules.ml.ws_matmul--ws_2x3",
+   "mutant": 4,
+   "desc": "第 5 个状态初值 0 -> 1",
+   "reach": [
+    "assert"
+   ],
+   "official_diff": false,
+   "official_run": {
+    "diff": false,
+    "note": "",
+    "sets": 20,
+    "full": 20,
+    "ticks": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "values": 3840,
+    "empty": 0,
+    "errors": 0,
+    "left_same": true,
+    "stops": []
+   },
+   "official_noassert": null,
+   "strict_verdict": "EQUIVALENT",
+   "strict_reason": ""
+  },
+  {
+   "tag": "modules.ml.ws_matmul--ws_3x3",
+   "mutant": 4,
+   "desc": "第 5 个状态初值 0 -> 1",
+   "reach": [
+    "assert"
+   ],
+   "official_diff": false,
+   "official_run": {
+    "diff": false,
+    "note": "",
+    "sets": 20,
+    "full": 20,
+    "ticks": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "values": 3840,
+    "empty": 0,
+    "errors": 0,
+    "left_same": true,
+    "stops": []
+   },
+   "official_noassert": null,
+   "strict_verdict": "EQUIVALENT",
+   "strict_reason": ""
+  },
+  {
+   "tag": "modules.ml.ws_matmul--ws_4x4",
+   "mutant": 4,
+   "desc": "第 5 个状态初值 0 -> 1",
+   "reach": [
+    "assert"
+   ],
+   "official_diff": false,
+   "official_run": {
+    "diff": false,
+    "note": "",
+    "sets": 20,
+    "full": 20,
+    "ticks": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "values": 5120,
+    "empty": 0,
+    "errors": 0,
+    "left_same": true,
+    "stops": []
+   },
+   "official_noassert": null,
+   "strict_verdict": "EQUIVALENT",
+   "strict_reason": ""
+  },
+  {
+   "tag": "modules.rle.rle_dec--RunLengthDecoder32",
+   "mutant": 2,
+   "desc": "input_count__3: sel 的第 0、1 个分支对调",
+   "reach": [
+    "assert"
+   ],
+   "official_diff": false,
+   "official_run": {
+    "diff": null,
+    "note": "第 0 组输入停下: Error: ABORTED: Assertion failure via fail! @ xls/modules/rle/rle_dec.x:91:14-91:46",
+    "sets": 0,
+    "full": 0,
+    "ticks": [],
+    "values": 0,
+    "empty": 20,
+    "errors": 0,
+    "left_same": true,
+    "stops": [
+     [
+      0,
+      0,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      1,
+      0,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      2,
+      0,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      3,
+      0,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      4,
+      0,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      5,
+      4,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      6,
+      10,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      7,
+      0,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      8,
+      23,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      9,
+      3,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      10,
+      6,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      11,
+      7,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      12,
+      7,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      13,
+      14,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      14,
+      0,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      15,
+      13,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      16,
+      1,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      17,
+      9,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      18,
+      0,
+      "assert",
+      0,
+      "assert"
+     ],
+     [
+      19,
+      10,
+      "assert",
+      0,
+      "assert"
+     ]
+    ]
+   },
+   "official_noassert": {
+    "diff": false,
+    "note": "",
+    "sets": 20,
+    "full": 20,
+    "ticks": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "values": 1280,
+    "empty": 0,
+    "errors": 0,
+    "left_same": true,
+    "stops": []
+   },
+   "strict_verdict": "UNKNOWN",
+   "strict_reason": "有实例 proc 没证出来（单独一对不同不说明网络对外不同）：__rle_dec__RunLengthDecoder_0__2_32_next（1 个实例）: DIFFERENT；之后的 1 对没再证"
+  },
+  {
+   "tag": "modules.rle.rle_dec--RunLengthDecoder32",
+   "mutant": 3,
+   "desc": "第 3 个状态初值 0 -> 1",
+   "reach": [
+    "assert"
+   ],
+   "official_diff": false,
+   "official_run": {
+    "diff": false,
+    "note": "第 0 组输入停下: Error: ABORTED: Assertion failure via fail! @ xls/modules/rle/rle_dec.x:91:14-91:46",
+    "sets": 13,
+    "full": 0,
+    "ticks": [
+     12,
+     2,
+     2,
+     3,
+     6,
+     1,
+     4,
+     3,
+     3,
+     6,
+     8,
+     4,
+     4
+    ],
+    "values": 58,
+    "empty": 7,
+    "errors": 0,
+    "left_same": true,
+    "stops": [
+     [
+      0,
+      12,
+      "assert",
+      12,
+      "assert"
+     ],
+     [
+      1,
+      2,
+      "assert",
+      2,
+      "assert"
+     ],
+     [
+      2,
+      0,
+      "assert",
+      5,
+      "assert"
+     ],
+     [
+      3,
+      0,
+      "assert",
+      18,
+      "assert"
+     ],
+     [
+      4,
+      0,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      5,
+      2,
+      "assert",
+      2,
+      "assert"
+     ],
+     [
+      6,
+      3,
+      "assert",
+      3,
+      "assert"
+     ],
+     [
+      7,
+      6,
+      "assert",
+      6,
+      "assert"
+     ],
+     [
+      8,
+      1,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      9,
+      4,
+      "assert",
+      4,
+      "assert"
+     ],
+     [
+      10,
+      3,
+      "assert",
+      3,
+      "assert"
+     ],
+     [
+      11,
+      3,
+      "assert",
+      3,
+      "assert"
+     ],
+     [
+      12,
+      6,
+      "assert",
+      6,
+      "assert"
+     ],
+     [
+      13,
+      8,
+      "assert",
+      8,
+      "assert"
+     ],
+     [
+      14,
+      0,
+      "assert",
+      3,
+      "assert"
+     ],
+     [
+      15,
+      0,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      16,
+      4,
+      "assert",
+      4,
+      "assert"
+     ],
+     [
+      17,
+      0,
+      "assert",
+      1,
+      "assert"
+     ],
+     [
+      18,
+      4,
+      "assert",
+      4,
+      "assert"
+     ],
+     [
+      19,
+      0,
+      "assert",
+      8,
+      "assert"
+     ]
+    ]
+   },
+   "official_noassert": {
+    "diff": false,
+    "note": "",
+    "sets": 20,
+    "full": 20,
+    "ticks": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "values": 1280,
+    "empty": 0,
+    "errors": 0,
+    "left_same": true,
+    "stops": []
+   },
+   "strict_verdict": "UNKNOWN",
+   "strict_reason": "有实例 proc 没证出来（单独一对不同不说明网络对外不同）：__rle_dec__RunLengthDecoder_0__2_32_next（1 个实例）: DIFFERENT；之后的 1 对没再证"
+  },
+  {
+   "tag": "modules.zstd.window_buffer--WindowBuffer64",
+   "mutant": 2,
+   "desc": "ult.776: ult 的两个操作数对调",
+   "reach": [
+    "trace"
+   ],
+   "official_diff": false,
+   "official_run": {
+    "diff": false,
+    "note": "",
+    "sets": 20,
+    "full": 20,
+    "ticks": [
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64,
+     64
+    ],
+    "values": 840,
+    "empty": 0,
+    "errors": 0,
+    "left_same": true,
+    "stops": []
+   },
+   "official_noassert": null,
+   "strict_verdict": "EQUIVALENT",
+   "strict_reason": ""
+  }
+ ],
+ "net_originals": {
+  "records": 25,
+  "official_different": 0,
+  "official_same": 25,
+  "official_not_compared": 0,
+  "same_but_no_output_values": 3,
+  "official_run": {
+   "records": 25,
+   "records_with_values": 22,
+   "different": 0,
+   "sets_in_records_with_values": 435,
+   "sets": 495,
+   "full": 460,
+   "values": 41754,
+   "empty": 5,
+   "errors": 0,
+   "internal_leftovers_differ": 0,
+   "stops": {
+    "assert/assert": 40
+   }
+  },
+  "official_noassert": {
+   "records": 2,
+   "records_with_values": 2,
+   "different": 0,
+   "sets_in_records_with_values": 40,
+   "sets": 40,
+   "full": 40,
+   "values": 1411,
+   "empty": 0,
+   "errors": 0,
+   "internal_leftovers_differ": 0,
+   "stops": {}
+  }
+ }
+}

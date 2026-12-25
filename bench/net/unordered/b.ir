@@ -1,0 +1,30 @@
+package order_swap
+
+proc echo_next<_in: bits[32] in, _o: bits[32] out>() {
+  chan_interface _in(direction=receive, kind=streaming, strictness=proven_mutually_exclusive, flow_control=ready_valid, flop_kind=none)
+  chan_interface _o(direction=send, kind=streaming, strictness=proven_mutually_exclusive, flow_control=ready_valid, flop_kind=none)
+  tok: token = after_all(id=1)
+  r: (token, bits[32]) = receive(tok, channel=_in, id=2)
+  rt: token = tuple_index(r, index=0, id=3)
+  rd: bits[32] = tuple_index(r, index=1, id=4)
+  s: token = send(rt, rd, channel=_o, id=5)
+}
+
+top proc drv_next<_out: bits[32] out>(st: bits[32], init={0}) {
+  chan_interface _out(direction=send, kind=streaming, strictness=proven_mutually_exclusive, flow_control=ready_valid, flop_kind=none)
+  chan c1(bits[32], id=0, kind=streaming, ops=send_receive, flow_control=ready_valid, strictness=proven_mutually_exclusive)
+  chan_interface c1(direction=send, kind=streaming, strictness=proven_mutually_exclusive, flow_control=ready_valid, flop_kind=none)
+  chan_interface c1(direction=receive, kind=streaming, strictness=proven_mutually_exclusive, flow_control=ready_valid, flop_kind=none)
+  chan c2(bits[32], id=1, kind=streaming, ops=send_receive, flow_control=ready_valid, strictness=proven_mutually_exclusive)
+  chan_interface c2(direction=send, kind=streaming, strictness=proven_mutually_exclusive, flow_control=ready_valid, flop_kind=none)
+  chan_interface c2(direction=receive, kind=streaming, strictness=proven_mutually_exclusive, flow_control=ready_valid, flop_kind=none)
+  proc_instantiation q(c1, c2, proc=echo_next)
+  cnt: bits[32] = state_read(state_element=st, id=10)
+  one: bits[32] = literal(value=1, id=11)
+  nxt: bits[32] = add(cnt, one, id=12)
+  t0: token = after_all(id=13)
+  s1: token = send(t0, cnt, channel=c1, id=14)
+  r: (token, bits[32]) = receive(t0, channel=c2, id=15)
+  so: token = send(t0, cnt, channel=_out, id=18)
+  nv: () = next_value(state_element=st, value=nxt, id=19)
+}

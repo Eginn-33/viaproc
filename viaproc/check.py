@@ -7,7 +7,10 @@
   map  —— 把某些状态叶子写成拼接：常数段 ["c", 位宽, 值] 或
           ["v", 叶子, 高位, 低位, 是否取反]。没列出的叶子就是它自己。记这个映射为 f。
   side —— ["in", 叶子, [值...]]、["ule", 叶子, 上界]，或
-          ["ceq", 叶子 g, [值...], 叶子 x, 叶子 y]（g 取这些值之一时 x 等于 y）。记为 Q。
+          ["ceq", 叶子 g, [值...], 叶子 x, 叶子 y]（g 取这些值之一时 x 等于 y），或
+          ["lin", [[系数, 叶子], ...], W, lo, span]：把每个叶子零扩展到 W 位，
+          (Σ 系数·叶子 - lo) mod 2^W 按无符号数不超过 span（span = 0 就是线性等式）。
+          lin 只出现在格式号 viaproc-cert/2 的证书里。记为 Q。
 不变量 Inv(s) 是： f(s) = s 且 Q(s)，s 是两边状态拼在一起。
 
 要查的三条（u 是任意一组叶子取值，状态取 s = f(u)）：
@@ -60,6 +63,8 @@ from .sem import (Evaluator, SArr, Z3Backend, array_slots, build_from_leaves, bu
                   index_width, leaves, nonblocking_channels, replace_leaves, type_leaves)
 
 CERT_FORMAT = "viaproc-cert/1"
+CERT_FORMAT_LIN = "viaproc-cert/2"     # 和 /1 相同，另外允许 side 里出现 lin 约束
+LIN_MAX_WIDTH = 4096
 ARRAY_MIN_ELEMS = 64
 
 
@@ -157,7 +162,8 @@ def _elem(t, dims, e: int):
 
 def build_obligations(a_text: str, b_text: str, cert: dict):
     """返回 ({名字: [z3 断言...]}, 说明)。每组断言合起来应当不可满足。"""
-    if cert.get("format") != CERT_FORMAT:
+    fmt = cert.get("format")
+    if fmt not in (CERT_FORMAT, CERT_FORMAT_LIN):
         raise CertError(f"证书格式不认识: {cert.get('format')!r}")
     mode = cert.get("mode")
     if mode not in ("ignore", "assume", "strict"):
@@ -238,6 +244,27 @@ def build_obligations(a_text: str, b_text: str, cert: dict):
     # ---- 解析 side
     side: List[tuple] = []
     for q in cert.get("side", []):
+        if not isinstance(q, list) or not q:
+            raise CertError(f"side 约束写法不对: {q!r}")
+        if q[0] == "lin":
+            # ["lin", [[系数, 叶子], ...], W, lo, span]
+            if fmt != CERT_FORMAT_LIN:
+                raise CertError(f"lin 约束只能出现在 {CERT_FORMAT_LIN} 格式的证书里")
+            if len(q) != 5 or not isinstance(q[1], list) or not q[1]:
+                raise CertError(f"lin 约束写法不对: {q!r}")
+            W, lo, span = int(q[2]), int(q[3]), int(q[4])
+            if not (1 <= W <= LIN_MAX_WIDTH) or not (0 <= lo < (1 << W)) or not (0 <= span < (1 << W)):
+                raise CertError(f"lin 约束不合法: {q!r}")
+            terms = []
+            for t in q[1]:
+                if not isinstance(t, list) or len(t) != 2:
+                    raise CertError(f"lin 约束的项写法不对: {q!r}")
+                c, x = int(t[0]), ref(t[1])
+                if widths[x] > W:
+                    raise CertError(f"lin 约束里叶子 {t[1]!r} 比 W 宽: {q!r}")
+                terms.append((c % (1 << W), x))
+            side.append(("lin", None, (terms, W, lo, span)))
+            continue
         li = ref(q[1])
         if q[0] == "in":
             vals = [int(v) for v in q[2]]
@@ -261,10 +288,22 @@ def build_obligations(a_text: str, b_text: str, cert: dict):
         else:
             raise CertError(f"side 约束种类不认识: {q!r}")
 
+    def lin_term(arg, vals):
+        terms, W, lo, span = arg
+        acc = z3.BitVecVal(0, W)
+        for c, x in terms:
+            t = vals[x]
+            if widths[x] < W:
+                t = z3.ZeroExt(W - widths[x], t)
+            acc = acc + z3.BitVecVal(c, W) * t
+        return z3.ULE(acc - z3.BitVecVal(lo, W), z3.BitVecVal(span, W))
+
     def Q(vals: List[Any]) -> List[Any]:
         out = []
         for kind, li, arg in side:
-            if kind == "in":
+            if kind == "lin":
+                out.append(lin_term(arg, vals))
+            elif kind == "in":
                 out.append(_or([vals[li] == z3.BitVecVal(v, widths[li]) for v in arg]))
             elif kind == "ceq":
                 vs, x, y = arg
@@ -288,10 +327,12 @@ def build_obligations(a_text: str, b_text: str, cert: dict):
                 cnt *= d
             fams.append({"S": S, "local": start, "start": base + start, "dims": dims, "ew": ew, "cnt": cnt})
     fam_at = {fm["start"]: fi for fi, fm in enumerate(fams)}
-    side_leaves = {q[1] for q in side}
+    side_leaves = {q[1] for q in side if q[0] != "lin"}
     for q in side:
         if q[0] == "ceq":
             side_leaves.update(q[2][1:])
+        elif q[0] == "lin":
+            side_leaves.update(x for _, x in q[2][0])
     kind: Dict[int, Optional[int]] = {}          # 数组序号 -> None（自己当基底）或它等于的那个数组的序号
     for fi, fm in enumerate(fams):
         rng = range(fm["start"], fm["start"] + fm["cnt"])

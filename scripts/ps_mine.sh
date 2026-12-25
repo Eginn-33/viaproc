@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 开发用：列出本项目在 WSL 里还在跑的进程（PID、已跑秒数、内存 MB、命令）。
+# 开发用：列出本项目在本机还在跑的进程（PID、已跑秒数、内存 MB、命令）。
 # 用法: ps_mine.sh            只列出
 #       ps_mine.sh kill 关键字  把命令行里含"关键字"的那些停掉（按 PID 逐个 kill）
 set -u
