@@ -2,7 +2,8 @@
 
 *Xiaofeng Chen ([ORCID 0009-0005-5442-505X](https://orcid.org/0009-0005-5442-505X)) · VIATREE Research, VIATREE LLC*
 
-Repository: <https://github.com/Eginn-33/viaproc> · Archived at Zenodo: DOI
+Repository: <https://github.com/Eginn-33/viaproc> · Archived at Zenodo: version 2.0.0, DOI
+[10.5281/zenodo.25661986](https://doi.org/10.5281/zenodo.25661986); version 1.0.0, DOI
 [10.5281/zenodo.25241598](https://doi.org/10.5281/zenodo.25241598)
 
 Unbounded, certificate-producing equivalence checking for [Google XLS](https://github.com/google/xls) procs
@@ -114,7 +115,9 @@ need not be the same on both.
 
 ```bash
 pip install z3-solver bitwuzla
-export XLS_DIR=/path/to/xls-release        # needs opt_main, eval_proc_main, check_ir_equivalence_main
+export XLS_DIR=/path/to/xls-release        # needs opt_main, check_ir_equivalence_main and eval_proc_main
+                                           # (eval_proc_main is not in the XLS release archive; see "Tool versions
+                                           # used so far" at the end of "Corpora and regression")
 export PYTHONPATH=/path/to/this/repo
 
 python -m viaproc prove  raw.ir opt.ir -o out/      # EQUIVALENT / DIFFERENT / UNKNOWN
@@ -235,20 +238,38 @@ python scripts/v2_tables.py paper/v2-tables.md third=... arith_v1=... arith=... 
 ```
 
 **Reproducing from the artifact bundle.** The bundle written by `scripts/pack.py` contains this repository,
-the three corpora, every raw run record, and the certificates and counterexamples of all pair and mutant
+the three corpora, the raw run records, and the certificates and counterexamples of all version-1 pair and mutant
 verdicts. The per-pass chains are archived as run summaries (`steps*.jsonl`); they can be regenerated with
 `viaproc steps` and re-checked with `viaproc check-steps`. One script checks the bundle without repeating the
-runs. The bundle and its script cover the version-1 results only: the run records, the network certificates and
-the `lin` certificates of version 2 are not packed or re-checked by them.
+runs. The script re-checks the version-1 results only. The bundle of version 2.0.0 also holds run records behind
+Section 7.7 of the paper: `evidence/results_arith_v1/` and `evidence/results_arith/` (the re-encoding
+benchmark, with the six `lin` certificates and the records of its mutants), `evidence/results_net/` (the
+network runs, with the 25 network certificates) and `evidence/results_v2/` (`third/`: ten files — third-round records, interpreter runs on networks, renaming check,
+`opt_main` test and differential test of the split-out procs, output of the final regression run and reprove
+sample; `recheck_v2/`: re-validation of the 1758 version-1 certificates). `scripts/v2_tables.py` regenerates
+`paper/v2-tables.md` from them without reading an IR file (the command is in
+[docs/使用说明.md](docs/使用说明.md), Section 6). Not bundled: the split-out proc files, the mutated network
+files, the network certificates of the eight network mutants proved equivalent, the output of the first run of the
+network mutants (its verdicts are carried over into `net_mutants2.jsonl`), and the per-item logs of the
+regression run. The IR files of the re-encoding benchmark and of its mutants are not bundled either, because
+each records the absolute path that its DSLX source had on the machine where the benchmark was built.
+`scripts/build_arith.sh` builds the benchmark again (the mutants are then made by `viaproc mutants`); the
+rebuilt files record another path and so, in general, have digests different from those recorded in the
+bundle. The six certificates are therefore re-established by proving and checking again (`scripts/regress.sh`
+does this for the six pairs). The 21 counterexamples and the one certificate of the benchmark's mutants cannot
+be replayed or checked from the bundle either; re-run
+`python -m viaproc mutants corpus_arith -o results_arith --per-pair 5` on the rebuilt benchmark (`regress.sh`
+does not do this).
 
 ```bash
 export XLS_DIR=/path/to/xls-release PY=/path/to/python-with-z3-and-bitwuzla
+# XLS_DIR must also contain eval_proc_main (from xlsynth v0.65.2)
 bash <bundle>/repo/scripts/repro_bundle.sh <bundle>
 ```
 
 It verifies every file against `MANIFEST.tsv`, runs the smoke test and the deep-bug demo, regenerates the
 tables from the raw records and compares them byte for byte with `paper/eval-tables.md`, re-validates every
-pair certificate with the independent checker, replays every mutant counterexample on `eval_proc_main`,
+version-1 pair certificate with the independent checker, replays every version-1 mutant counterexample on `eval_proc_main`,
 re-proves a sample of pairs from scratch, comparing the certificates, and regenerates three chains with
 `viaproc steps`, re-checks them with `viaproc check-steps` and compares them with their run summaries. The extra stage `rebuild` (requested by passing
 `rebuild` as a second argument, with `XLS_SRC` pointing at the XLS source tree of the same version)
@@ -259,7 +280,8 @@ Benchmarks are named `<upstream path>--<proc name>`, e.g. `modules.zstd.ram_demu
 `RamDemux` in `xls/modules/zstd/ram_demux.x`; variants add `@<flag set>`.
 
 Tool versions used so far: XLS release `v0.0.0-11443-g938f98bd2` (source commit `938f98b`), `eval_proc_main`
-from xlsynth v0.65.2, z3-solver 5.5.0, bitwuzla 0.11.1, Python 3.12, Ubuntu 24.04.
+from xlsynth v0.65.2 (the XLS release archive does not ship it; it was put into the same directory),
+z3-solver 5.5.0, bitwuzla 0.11.1, Python 3.12, Ubuntu 24.04.
 
 ## Limitations
 
@@ -280,7 +302,8 @@ from xlsynth v0.65.2, z3-solver 5.5.0, bitwuzla 0.11.1, Python 3.12, Ubuntu 24.0
 ## How to cite
 
 Xiaofeng Chen. *ViaProc: Certificate-Producing Unbounded Equivalence Checking for XLS Procs.* VIATREE Research,
-VIATREE LLC, 2026. DOI [10.5281/zenodo.25241598](https://doi.org/10.5281/zenodo.25241598).
+VIATREE LLC, 2026. Version 2.0.0: DOI [10.5281/zenodo.25661986](https://doi.org/10.5281/zenodo.25661986)
+(version 1.0.0: DOI [10.5281/zenodo.25241598](https://doi.org/10.5281/zenodo.25241598)).
 
 ```bibtex
 @misc{chen2026viaproc,
@@ -288,11 +311,13 @@ VIATREE LLC, 2026. DOI [10.5281/zenodo.25241598](https://doi.org/10.5281/zenodo.
   title     = {{ViaProc}: Certificate-Producing Unbounded Equivalence Checking for {XLS} Procs},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.25241598},
-  url       = {https://doi.org/10.5281/zenodo.25241598}
+  version   = {2.0.0},
+  doi       = {10.5281/zenodo.25661986},
+  url       = {https://doi.org/10.5281/zenodo.25661986}
 }
 ```
 
 ## License
 
-Apache-2.0, Copyright 2026 VIATREE LLC. The corpus IR files are derived from XLS (Apache-2.0).
+Apache-2.0, Copyright 2026 VIATREE LLC. The corpus IR files are derived from XLS (Apache-2.0). The paper
+(`paper/viaproc-paper.*`) is licensed under CC BY 4.0.

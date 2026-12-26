@@ -4,7 +4,7 @@
 VIATREE Research, VIATREE LLC\
 303@viatreebot.com\
 ORCID: [0009-0005-5442-505X](https://orcid.org/0009-0005-5442-505X)\
-December 15, 2026; version 2, December 25, 2026
+December 15, 2026; version 2, December 26, 2026
 
 ## Abstract
 
@@ -1104,14 +1104,14 @@ Where to obtain the artifact is stated under Data availability below.
 Repository layout, exact tool versions (XLS release `v0.0.0-11443-g938f98bd2`, source commit `938f98b`;
 `eval_proc_main` from the xlsynth v0.65.2 release, because the XLS release archive does not ship it;
 z3-solver 5.5.0, bitwuzla 0.11.1, Python 3.12), and the commands that regenerate the tables produced by `scripts/paper_tables.py` are listed in the
-README. Each `EQUIVALENT` verdict on a pair or a mutant has its `cert.json`; each `DIFFERENT` verdict has its
+README. Each `EQUIVALENT` verdict of Sections 7.3 to 7.5 on a pair or a mutant has its `cert.json`; each `DIFFERENT` verdict has its
 `cex.json`. The raw run
 records (`pairs*.jsonl`, `mutants*.jsonl`, `steps*.jsonl`, one JSON object per line) are in the artifact next
 to them; `scripts/paper_tables.py` turns them into `paper/eval-tables.md` and `paper/eval-tables.json`, and
 `scripts/paper_splice.py` copies Tables 2, 3 and 5–9 from there into this text. `scripts/repro_bundle.sh`
 checks an unpacked artifact without repeating the runs: it verifies the files against their digests,
-regenerates the tables and compares them byte for byte, re-validates every pair certificate with the independent
-checker, replays every mutant counterexample on `eval_proc_main`, re-proves a sample of pairs from scratch,
+regenerates the tables and compares them byte for byte, re-validates every version-1 pair certificate with the independent
+checker, replays every version-1 mutant counterexample on `eval_proc_main`, re-proves a sample of pairs from scratch,
 regenerates three chains with `viaproc steps`, re-checks them with `viaproc check-steps` and compares them
 with their run summaries, and, given
 the XLS source tree, rebuilds the three corpora and compares them with the bundled ones. The per-pass chains
@@ -1130,14 +1130,16 @@ not change outputs) and
 Section 7.7 from the run records. In addition to the version-1 regression, `scripts/regress.sh` runs the
 semantics edge-case test, the re-encoding benchmark, the five tampering tests and one network proof with its
 check; it names every item and exits with an error if one fails (the one-solver re-check of `ws_pe_fwd`
-described in Section 7.7 is listed as a known case and is not counted as a failure). `scripts/repro_bundle.sh` and
-`scripts/pack.py` cover the version-1 results only: they do not pack or re-check the records and certificates
-of Section 7.7.
+described in Section 7.7 is listed as a known case and is not counted as a failure). `scripts/repro_bundle.sh`
+re-checks the version-1 results only: the run records listed under Data availability, the six `lin`
+certificates and the 25 network certificates of Section 7.7 are in the archived bundle, and the script
+verifies their digests against the manifest but does not re-check them.
 
 **Changes from version 1.** New in version 2 are Section 7.7, the paragraphs on linear constraints and on proc
 networks in Section 4, the paragraph on the third round in Section 5, the paragraph on the order of channel
-operations within an activation in Section 3, and the corresponding parts of the abstract and of Sections 1, 8
-and 10. The text of version 1 was also revised in places where it said more than
+operations within an activation in Section 3, and the corresponding parts of the abstract, of Sections 1, 7.1, 8
+and 10, of the trusted-base paragraph in Section 4, of the summary in Section 7.8 (Section 7.7 in version 1)
+and of the Data availability statement. The text of version 1 was also revised in places where it said more than
 the runs show: the abstract now says that equivalence is proved when a certificate is found and that the
 undecided pairs do not rule out an optimizer bug; three of the points listed in Section 1 (what a wrong guess
 can lead to, what a certificate contains, how the semantics is tested) are stated more precisely; Section 7.2 has a new paragraph on what the differential test
@@ -1148,11 +1150,29 @@ run was changed.
 
 ## Data availability
 
-The artifact is available at <https://github.com/Eginn-33/viaproc> and archived at Zenodo under DOI
-[10.5281/zenodo.25241598](https://doi.org/10.5281/zenodo.25241598). The archived bundle is that of version 1.
-The tables generated from the version-2 run records are in the repository (`paper/v2-tables.md`); the run
-records themselves, the 25 network certificates and the six `lin` certificates behind Section 7.7 are not part
-of that bundle and can be regenerated with the commands listed in the README.
+The artifact is available at <https://github.com/Eginn-33/viaproc> and archived at Zenodo: this version (2.0.0)
+under DOI [10.5281/zenodo.25661986](https://doi.org/10.5281/zenodo.25661986), version 1 under DOI
+[10.5281/zenodo.25241598](https://doi.org/10.5281/zenodo.25241598). The archived bundle of version 2 contains
+the corpora and the run records of the version-1 bundle unchanged and adds, under `evidence/`, the following
+records behind Section 7.7: `results_arith_v1/` and `results_arith/` (the re-encoding benchmark without and with
+the third round, with the six `lin` certificates and the records of its mutants), `results_net/` (the network
+runs, with the 25 network certificates) and `results_v2/` (in `third/`: the third-round records, the
+interpreter runs on the mutated and on the proved networks, the renaming check, the `opt_main` test and the
+differential test of the split-out procs, and the output of the final run of the regression script and of the
+reprove sample; in `recheck_v2/`: the re-validation of the 1758 version-1 certificates).
+`scripts/v2_tables.py` regenerates `paper/v2-tables.md` from the records in `results_arith_v1/`,
+`results_arith/`, `results_net/` and `results_v2/third/`; it reads no IR file. Not archived are the split-out
+proc files, the mutated network files, the network certificates of the eight network mutants proved
+equivalent, the output of the first run of the network mutants (its verdicts are carried over into
+`net_mutants2.jsonl`), and the per-item logs of the regression run. The IR files of the re-encoding benchmark and of its
+mutants are not in the bundle either: each records the absolute path that its DSLX source had on the machine
+where the benchmark was built. `scripts/build_arith.sh` builds the benchmark again from `bench/arith/`, and
+`viaproc mutants` then makes mutants of it; the rebuilt files record the path of the rebuilding machine
+instead and therefore, in general, have SHA-256 digests different from those recorded in the bundle. The six
+certificates are thus re-established by proving and checking again, as `scripts/regress.sh` does for the six
+pairs, not by checking the bundled files. Likewise, the 21 counterexamples and the one certificate under
+`results_arith/mutants/` cannot be replayed or checked as they are; `scripts/regress.sh` does not run the
+mutants; the command that does is in the README.
 
 ## AI usage declaration
 

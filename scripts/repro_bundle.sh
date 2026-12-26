@@ -5,7 +5,7 @@
 # 用法: bash repo/scripts/repro_bundle.sh <解包后的顶层目录> [阶段，逗号分隔]
 #   阶段默认 manifest,smoke,tables,certs,replay,sample,chains；另有 rebuild（从 XLS 源码重建三份语料并和包里的比较）。
 # 需要:
-#   XLS_DIR  官方 XLS 发布包的解包目录（版本见 README）
+#   XLS_DIR  官方 XLS 发布包的解包目录（版本见 README）；里面还要放进 eval_proc_main（取自 xlsynth v0.65.2，官方发布包不带）
 #   PY       装了 z3-solver 和 bitwuzla 的 python，默认 python3
 #   XLS_SRC  同版本的 XLS 源码树，只有 rebuild 阶段要
 #   JOBS     证书重查同时跑几个进程，默认 2
